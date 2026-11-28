@@ -112,3 +112,9 @@ GROUP BY p.id,p.stock;
 ```
 
 Antes de cualquier migración verificar host, puerto y DATABASE(). Vue debe enviar expectedRevision para editar/cancelar, metadatos opcionales de recepción y clave idempotente por devolución. No enviar userId; no tratar estos comprobantes como documentos tributarios. Las categorías y productos conservan sus GUID.
+
+## Correcciones de revisión del PR #15
+
+La confirmación de venta obtiene el día comercial después de adquirir todos los bloqueos de productos y antes de validar vencimientos y asignar lotes. Una comprobación con reloj controlado simula la espera cruzando medianoche: el lote del día anterior se rechaza sin descontar unidades ni generar movimientos.
+
+RegistrarDevolucionesVentas no admite reversión automática: Down lanza NotSupportedException antes de añadir operaciones al MigrationBuilder. Esto evita borrar las tablas y descubrir después movimientos SaleReturn incompatibles con las restricciones antiguas. La recuperación debe hacerse mediante una migración correctiva hacia adelante revisada, preservando datos. No ejecutar database update hacia una migración anterior; para revertir varias migraciones EF podría procesar otras antes de llegar a esta barrera. La protección aquí cubre el Down de esta migración, no operaciones manuales de un administrador SQL.

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -155,33 +155,9 @@ namespace BodeGo.API.Shared.Infrastructure.Persistence.EFC.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropTable(
-                name: "sale_return_items");
-
-            migrationBuilder.DropTable(
-                name: "sale_returns");
-
-            migrationBuilder.DropUniqueConstraint(
-                name: "AK_sale_items_id_sale_id_product_id",
-                table: "sale_items");
-
-            migrationBuilder.DropCheckConstraint(
-                name: "ck_inventory_movements_sign",
-                table: "inventory_movements");
-
-            migrationBuilder.DropCheckConstraint(
-                name: "ck_inventory_movements_type",
-                table: "inventory_movements");
-
-            migrationBuilder.AddCheckConstraint(
-                name: "ck_inventory_movements_sign",
-                table: "inventory_movements",
-                sql: "(movement_type = 'Purchase' AND quantity_delta > 0) OR (movement_type IN ('Sale', 'Waste') AND quantity_delta < 0) OR movement_type = 'CountAdjustment'");
-
-            migrationBuilder.AddCheckConstraint(
-                name: "ck_inventory_movements_type",
-                table: "inventory_movements",
-                sql: "movement_type IN ('Purchase', 'Sale', 'Waste', 'CountAdjustment')");
+            throw new NotSupportedException(
+                "La migracion de devoluciones no admite reversion automatica. " +
+                "Conserve el historial y utilice una migracion correctiva hacia adelante.");
         }
     }
 }
