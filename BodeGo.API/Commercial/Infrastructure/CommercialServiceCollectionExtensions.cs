@@ -12,6 +12,8 @@ public static class CommercialServiceCollectionExtensions
         Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddSingleton<TimeProvider>(services, TimeProvider.System);
         services.AddScoped<ICommercialDraftSession, CommercialDraftSession>();
         services.AddScoped<ICommercialDraftService, CommercialDraftService>();
+        services.AddScoped<ICommercialReceiptRepository, CommercialReceiptRepository>();
+        services.AddScoped<ICommercialReceiptService, CommercialReceiptService>();
         services.AddScoped<ICommercialConfirmationSession, CommercialConfirmationSession>();
         services.AddScoped<IPurchaseConfirmationService, PurchaseConfirmationService>();
         services.AddScoped<ISaleConfirmationService, SaleConfirmationService>();
