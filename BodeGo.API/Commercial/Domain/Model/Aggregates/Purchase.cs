@@ -21,10 +21,10 @@ public class Purchase
         Status = CommercialStatus.Draft;
         Total = new Money(0);
     }
-    public void AddItem(Guid productId, Guid? lotId, Quantity quantity, Money price)
+    public void AddItem(Guid productId, Guid? lotId, Quantity quantity, Money price, string? receivedLotCode = null, DateOnly? receivedExpirationDate = null)
     {
         RequireDraft();
-        var item = new PurchaseItem(Id, productId, lotId, quantity, price);
+        var item = new PurchaseItem(Id, productId, lotId, quantity, price, receivedLotCode, receivedExpirationDate);
         var total = new Money(_items.Sum(i => i.Subtotal.Value) + item.Subtotal.Value);
         _items.Add(item);
         Total = total;
