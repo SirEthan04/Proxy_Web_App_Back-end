@@ -4,5 +4,7 @@ public interface IInventoryMaintenanceRepository
 {
     Task<Category?> LoadCategory(Guid id, CancellationToken ct);
     Task<bool> DuplicateCategory(Guid id, string name, CancellationToken ct);
+    Task<bool> CategoryInUse(Guid id, CancellationToken ct);
+    void RemoveCategory(Category category);
     Task Save(CancellationToken ct);
 }
