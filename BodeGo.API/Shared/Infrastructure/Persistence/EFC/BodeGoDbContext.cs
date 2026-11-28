@@ -15,6 +15,8 @@ namespace BodeGo.API.Shared.Infrastructure.Persistence.EFC;
 
 public class BodeGoDbContext(DbContextOptions<BodeGoDbContext> options) : DbContext(options)
 {
+    public DbSet<SaleReturn> SaleReturns => Set<SaleReturn>();
+    public DbSet<SaleReturnItem> SaleReturnItems => Set<SaleReturnItem>();
     public DbSet<Role> Roles => Set<Role>();
     public DbSet<User> Users => Set<User>();
     public DbSet<Category> Categories => Set<Category>();
@@ -77,6 +79,16 @@ public class BodeGoDbContext(DbContextOptions<BodeGoDbContext> options) : DbCont
     private void ProtectHistory()
     {
         ChangeTracker.DetectChanges();
+        if (ChangeTracker.Entries<SaleReturnItem>().Any(e => e.State == EntityState.Added
+            && !ChangeTracker.Entries<SaleReturn>().Any(r => r.Entity.Id == e.Entity.ReturnId && r.State == EntityState.Added)))
+            throw new InvalidOperationException("No se pueden agregar detalles a una devolucion registrada.");
+        if (ChangeTracker.Entries<PurchaseItem>().Any(e => e.State == EntityState.Added &&
+                !ChangeTracker.Entries<Purchase>().Any(p => p.Entity.Id == e.Entity.PurchaseId
+                    && p.OriginalValues.GetValue<BodeGo.API.Commercial.Domain.Model.ValueObjects.CommercialStatus>(nameof(Purchase.Status)) == BodeGo.API.Commercial.Domain.Model.ValueObjects.CommercialStatus.Draft))
+            || ChangeTracker.Entries<SaleItem>().Any(e => e.State == EntityState.Added &&
+                !ChangeTracker.Entries<Sale>().Any(s => s.Entity.Id == e.Entity.SaleId
+                    && s.OriginalValues.GetValue<BodeGo.API.Commercial.Domain.Model.ValueObjects.CommercialStatus>(nameof(Sale.Status)) == BodeGo.API.Commercial.Domain.Model.ValueObjects.CommercialStatus.Draft)))
+            throw new InvalidOperationException("No se pueden agregar detalles a documentos historicos.");
         if (ChangeTracker.Entries<Purchase>().Any(e => e.State == EntityState.Modified
                 && e.OriginalValues.GetValue<BodeGo.API.Commercial.Domain.Model.ValueObjects.CommercialStatus>(nameof(Purchase.Status)) != BodeGo.API.Commercial.Domain.Model.ValueObjects.CommercialStatus.Draft)
             || ChangeTracker.Entries<Sale>().Any(e => e.State == EntityState.Modified
@@ -87,6 +99,9 @@ public class BodeGoDbContext(DbContextOptions<BodeGoDbContext> options) : DbCont
             || ChangeTracker.Entries<SaleItem>().Any(e => e.State == EntityState.Modified &&
                 !ChangeTracker.Entries<Sale>().Any(p => p.Entity.Id == e.Entity.SaleId && p.OriginalValues.GetValue<BodeGo.API.Commercial.Domain.Model.ValueObjects.CommercialStatus>(nameof(Sale.Status)) == BodeGo.API.Commercial.Domain.Model.ValueObjects.CommercialStatus.Draft)))
             throw new InvalidOperationException("No se pueden modificar detalles historicos.");
+        if (ChangeTracker.Entries().Any(e => (e.Entity is SaleReturn or SaleReturnItem)
+            && (e.State is EntityState.Modified or EntityState.Deleted)))
+            throw new InvalidOperationException("Las devoluciones registradas son inmutables.");
         if (ChangeTracker.Entries<InventoryMovement>().Any(e =>
                 e.State is EntityState.Modified or EntityState.Deleted))
             throw new InvalidOperationException("Historical inventory movements cannot be changed or deleted.");

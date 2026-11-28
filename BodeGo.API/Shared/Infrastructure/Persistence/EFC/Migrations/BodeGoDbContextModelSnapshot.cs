@@ -111,6 +111,60 @@ namespace BodeGo.API.Shared.Infrastructure.Persistence.EFC.Migrations
                         });
                 });
 
+            modelBuilder.Entity("BodeGo.API.Commercial.Domain.Model.Aggregates.SaleReturn", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(36)
+                        .HasColumnType("varchar(36)")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("IdempotencyKey")
+                        .IsRequired()
+                        .HasMaxLength(36)
+                        .HasColumnType("varchar(36)")
+                        .HasColumnName("idempotency_key");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)")
+                        .HasColumnName("reason");
+
+                    b.Property<string>("RequestHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)")
+                        .HasColumnName("request_hash");
+
+                    b.Property<string>("SaleId")
+                        .IsRequired()
+                        .HasMaxLength(36)
+                        .HasColumnType("varchar(36)")
+                        .HasColumnName("sale_id");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(36)
+                        .HasColumnType("varchar(36)")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("SaleId", "IdempotencyKey")
+                        .IsUnique();
+
+                    b.ToTable("sale_returns", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_sale_returns_reason", "CHAR_LENGTH(TRIM(reason)) > 0");
+                        });
+                });
+
             modelBuilder.Entity("BodeGo.API.Commercial.Domain.Model.Entities.PurchaseItem", b =>
                 {
                     b.Property<string>("Id")
@@ -221,6 +275,85 @@ namespace BodeGo.API.Shared.Infrastructure.Persistence.EFC.Migrations
                     b.ToTable("sale_items", null, t =>
                         {
                             t.HasCheckConstraint("ck_sale_items_amounts", "quantity > 0 AND unit_price >= 0 AND subtotal = quantity * unit_price");
+                        });
+                });
+
+            modelBuilder.Entity("BodeGo.API.Commercial.Domain.Model.Entities.SaleReturnItem", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(36)
+                        .HasColumnType("varchar(36)")
+                        .HasColumnName("id");
+
+                    b.Property<string>("DispositionReason")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)")
+                        .HasColumnName("disposition_reason");
+
+                    b.Property<string>("LotId")
+                        .HasMaxLength(36)
+                        .HasColumnType("varchar(36)")
+                        .HasColumnName("lot_id");
+
+                    b.Property<bool>("MerchandiseFit")
+                        .HasColumnType("tinyint(1)")
+                        .HasColumnName("merchandise_fit");
+
+                    b.Property<string>("ProductId")
+                        .IsRequired()
+                        .HasMaxLength(36)
+                        .HasColumnType("varchar(36)")
+                        .HasColumnName("product_id");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int")
+                        .HasColumnName("quantity");
+
+                    b.Property<bool>("RestockRequested")
+                        .HasColumnType("tinyint(1)")
+                        .HasColumnName("restock_requested");
+
+                    b.Property<bool>("Restocked")
+                        .HasColumnType("tinyint(1)")
+                        .HasColumnName("restocked");
+
+                    b.Property<string>("ReturnId")
+                        .IsRequired()
+                        .HasMaxLength(36)
+                        .HasColumnType("varchar(36)")
+                        .HasColumnName("return_id");
+
+                    b.Property<string>("SaleId")
+                        .IsRequired()
+                        .HasMaxLength(36)
+                        .HasColumnType("varchar(36)")
+                        .HasColumnName("sale_id");
+
+                    b.Property<string>("SaleItemId")
+                        .IsRequired()
+                        .HasMaxLength(36)
+                        .HasColumnType("varchar(36)")
+                        .HasColumnName("sale_item_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductId");
+
+                    b.HasIndex("LotId", "ProductId");
+
+                    b.HasIndex("ReturnId", "SaleId");
+
+                    b.HasIndex("ReturnId", "SaleItemId")
+                        .IsUnique();
+
+                    b.HasIndex("SaleItemId", "SaleId", "ProductId");
+
+                    b.ToTable("sale_return_items", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_sale_return_items_quantity", "quantity > 0");
+
+                            t.HasCheckConstraint("ck_sale_return_items_restock", "restocked = 0 OR (merchandise_fit = 1 AND restock_requested = 1 AND lot_id IS NOT NULL)");
                         });
                 });
 
@@ -717,11 +850,11 @@ namespace BodeGo.API.Shared.Infrastructure.Persistence.EFC.Migrations
                         {
                             t.HasCheckConstraint("ck_inventory_movements_quantity", "quantity_delta <> 0");
 
-                            t.HasCheckConstraint("ck_inventory_movements_sign", "(movement_type = 'Purchase' AND quantity_delta > 0) OR (movement_type IN ('Sale', 'Waste') AND quantity_delta < 0) OR movement_type = 'CountAdjustment'");
+                            t.HasCheckConstraint("ck_inventory_movements_sign", "(movement_type IN ('Purchase', 'SaleReturn') AND quantity_delta > 0) OR (movement_type IN ('Sale', 'Waste') AND quantity_delta < 0) OR movement_type = 'CountAdjustment'");
 
                             t.HasCheckConstraint("ck_inventory_movements_source", "CHAR_LENGTH(TRIM(source_type)) > 0 AND CHAR_LENGTH(source_id) = 36");
 
-                            t.HasCheckConstraint("ck_inventory_movements_type", "movement_type IN ('Purchase', 'Sale', 'Waste', 'CountAdjustment')");
+                            t.HasCheckConstraint("ck_inventory_movements_type", "movement_type IN ('Purchase', 'Sale', 'Waste', 'CountAdjustment', 'SaleReturn')");
                         });
                 });
 
@@ -736,6 +869,21 @@ namespace BodeGo.API.Shared.Infrastructure.Persistence.EFC.Migrations
 
             modelBuilder.Entity("BodeGo.API.Commercial.Domain.Model.Aggregates.Sale", b =>
                 {
+                    b.HasOne("BodeGo.API.IAM.Domain.Model.Aggregates.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("BodeGo.API.Commercial.Domain.Model.Aggregates.SaleReturn", b =>
+                {
+                    b.HasOne("BodeGo.API.Commercial.Domain.Model.Aggregates.Sale", null)
+                        .WithMany()
+                        .HasForeignKey("SaleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("BodeGo.API.IAM.Domain.Model.Aggregates.User", null)
                         .WithMany()
                         .HasForeignKey("UserId")
@@ -783,6 +931,35 @@ namespace BodeGo.API.Shared.Infrastructure.Persistence.EFC.Migrations
                         .HasForeignKey("LotId", "ProductId")
                         .HasPrincipalKey("Id", "ProductId")
                         .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("BodeGo.API.Commercial.Domain.Model.Entities.SaleReturnItem", b =>
+                {
+                    b.HasOne("BodeGo.API.Inventory.Domain.Model.Aggregates.Product", null)
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("BodeGo.API.Inventory.Domain.Model.Entities.ProductLot", null)
+                        .WithMany()
+                        .HasForeignKey("LotId", "ProductId")
+                        .HasPrincipalKey("Id", "ProductId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("BodeGo.API.Commercial.Domain.Model.Aggregates.SaleReturn", null)
+                        .WithMany("Items")
+                        .HasForeignKey("ReturnId", "SaleId")
+                        .HasPrincipalKey("Id", "SaleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("BodeGo.API.Commercial.Domain.Model.Entities.SaleItem", null)
+                        .WithMany()
+                        .HasForeignKey("SaleItemId", "SaleId", "ProductId")
+                        .HasPrincipalKey("Id", "SaleId", "ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("BodeGo.API.IAM.Domain.Model.Aggregates.User", b =>
@@ -910,6 +1087,11 @@ namespace BodeGo.API.Shared.Infrastructure.Persistence.EFC.Migrations
                 });
 
             modelBuilder.Entity("BodeGo.API.Commercial.Domain.Model.Aggregates.Sale", b =>
+                {
+                    b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("BodeGo.API.Commercial.Domain.Model.Aggregates.SaleReturn", b =>
                 {
                     b.Navigation("Items");
                 });

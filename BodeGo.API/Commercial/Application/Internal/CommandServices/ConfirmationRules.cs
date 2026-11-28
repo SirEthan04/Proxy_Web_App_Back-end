@@ -14,6 +14,11 @@ internal static class ConfirmationRules
             throw new CommercialConfirmationException("La operación ya fue confirmada o cancelada.", ConfirmationFailure.Conflict);
         if (items == 0) throw new CommercialConfirmationException("La operación debe incluir al menos un detalle.");
     }
+    public static void ProductForReturn(Product product)
+    {
+        if (product.Stock.Value != product.Lots.Sum(l => (long)l.QuantityAvailable))
+            throw new CommercialConfirmationException("El stock no coincide con los lotes.", ConfirmationFailure.Conflict);
+    }
     public static void Product(Product product)
     {
         if (!product.Active) throw new CommercialConfirmationException("Uno de los productos está inactivo.");
