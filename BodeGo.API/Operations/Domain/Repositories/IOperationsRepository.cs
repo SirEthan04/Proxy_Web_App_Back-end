@@ -9,5 +9,6 @@ public interface IOperationsRepository
     void Add(Waste waste, IReadOnlyList<InventoryMovement> movements);
     Task<Waste?> FindWasteAsync(Guid id, CancellationToken ct);
     Task<BodeGo.API.Operations.Domain.Model.Queries.InventoryCountPage> ListCountsAsync(BodeGo.API.Operations.Domain.Model.Queries.GetInventoryCountsQuery query, CancellationToken ct);
+    Task<InventoryMovement?> FindMovementAsync(Guid id, CancellationToken ct);
     void Add(InventoryCount count);
 }
