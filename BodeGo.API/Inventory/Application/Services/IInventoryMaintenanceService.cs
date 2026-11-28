@@ -7,5 +7,6 @@ public interface IInventoryMaintenanceService
     Task Handle(DeleteCategoryCommand command, CancellationToken ct);
     Task<ProductResult> Handle(UpdateProductCatalogCommand command, CancellationToken ct);
     Task<ProductResult> Handle(ChangeSalePriceCommand command, CancellationToken ct);
+    Task<ProductResult> Handle(ChangeMinimumStockCommand command, CancellationToken ct);
     Task<CategoryResult> Handle(UpdateCategoryCommand command, CancellationToken ct);
 }
