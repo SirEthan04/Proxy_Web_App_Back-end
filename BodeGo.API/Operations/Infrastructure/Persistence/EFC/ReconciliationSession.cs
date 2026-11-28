@@ -56,6 +56,11 @@ public class ReconciliationSession(BodeGoDbContext db) : IReconciliationSession
             db.ChangeTracker.Clear();
             throw new OperationsException("Conflicto de persistencia; consulte la conciliacion antes de reintentar.", true);
         }
+        catch (OverflowException)
+        {
+            db.ChangeTracker.Clear();
+            throw new OperationsException("La cantidad supera la capacidad del inventario.", true);
+        }
         catch { db.ChangeTracker.Clear(); throw; }
     }
 }

@@ -42,7 +42,7 @@ public class ReconciliationService(IReconciliationSession session, IReconciliati
             }
             var result = new InventoryReconciliation(count.Id, actor.Id, command.IdempotencyKey, hash, reason, clock.GetUtcNow().UtcDateTime);
             var movements = new List<InventoryMovement>();
-            foreach (var item in count.Items.OrderBy(i => i.ProductId).ThenBy(i => i.LotId))
+            foreach (var item in count.Items.OrderBy(i => i.ProductId).ThenBy(i => i.Difference > 0).ThenBy(i => i.LotId))
             {
                 var product = products[item.ProductId];
                 InventoryMovement? movement = null;
@@ -56,6 +56,9 @@ public class ReconciliationService(IReconciliationSession session, IReconciliati
                 }
                 result.AddItem(item, movement?.Id);
             }
+            foreach (var product in products.Values)
+                if (product.Stock.Value != product.Lots.Sum(l => (long)l.QuantityAvailable))
+                    throw new OperationsException("El ajuste no conserva la igualdad entre stock y lotes.", true);
             repository.Add(result); session.AddMovements(movements);
             return new ReconciliationRegistration(result, false);
         }, ct);
