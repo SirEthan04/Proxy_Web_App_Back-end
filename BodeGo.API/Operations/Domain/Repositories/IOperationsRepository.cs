@@ -7,5 +7,6 @@ public interface IOperationsRepository
     Task<IReadOnlyList<Waste>> ListWastesAsync(CancellationToken ct);
     Task<InventoryCount?> FindCountAsync(Guid id, CancellationToken ct);
     void Add(Waste waste, IReadOnlyList<InventoryMovement> movements);
+    Task<Waste?> FindWasteAsync(Guid id, CancellationToken ct);
     void Add(InventoryCount count);
 }

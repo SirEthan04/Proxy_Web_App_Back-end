@@ -17,5 +17,7 @@ public class OperationsRepository(BodeGoDbContext context) : IOperationsReposito
         context.Wastes.Add(waste);
         context.InventoryMovements.AddRange(movements);
     }
+    public Task<Waste?> FindWasteAsync(Guid id, CancellationToken ct) =>
+        context.Wastes.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct);
     public void Add(InventoryCount count) => context.InventoryCounts.Add(count);
 }
