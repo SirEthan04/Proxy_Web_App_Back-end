@@ -15,6 +15,8 @@ namespace BodeGo.API.Shared.Infrastructure.Persistence.EFC;
 
 public class BodeGoDbContext(DbContextOptions<BodeGoDbContext> options) : DbContext(options)
 {
+    public DbSet<InventoryReconciliation> InventoryReconciliations => Set<InventoryReconciliation>();
+    public DbSet<InventoryReconciliationItem> InventoryReconciliationItems => Set<InventoryReconciliationItem>();
     public DbSet<SaleReturn> SaleReturns => Set<SaleReturn>();
     public DbSet<SaleReturnItem> SaleReturnItems => Set<SaleReturnItem>();
     public DbSet<Role> Roles => Set<Role>();
@@ -79,6 +81,21 @@ public class BodeGoDbContext(DbContextOptions<BodeGoDbContext> options) : DbCont
     private void ProtectHistory()
     {
         ChangeTracker.DetectChanges();
+        if (ChangeTracker.Entries().Any(e => e.Entity is InventoryReconciliation or InventoryReconciliationItem
+                && e.State is EntityState.Modified or EntityState.Deleted))
+            throw new InvalidOperationException("Las conciliaciones registradas son inmutables.");
+        if (ChangeTracker.Entries<InventoryReconciliationItem>().Any(e => e.State == EntityState.Added
+            && !ChangeTracker.Entries<InventoryReconciliation>().Any(r => r.Entity.Id == e.Entity.ReconciliationId && r.State == EntityState.Added)))
+            throw new InvalidOperationException("No se pueden agregar detalles a una conciliacion registrada.");
+        if (ChangeTracker.Entries<InventoryCount>().Any(e => e.State == EntityState.Modified
+                && e.OriginalValues.GetValue<BodeGo.API.Operations.Domain.Model.ValueObjects.InventoryCountStatus>(nameof(InventoryCount.Status)) != BodeGo.API.Operations.Domain.Model.ValueObjects.InventoryCountStatus.Draft)
+            || ChangeTracker.Entries<InventoryCountItem>().Any(e => e.State == EntityState.Modified
+                && !ChangeTracker.Entries<InventoryCount>().Any(c => c.Entity.Id == e.Entity.CountId
+                    && c.OriginalValues.GetValue<BodeGo.API.Operations.Domain.Model.ValueObjects.InventoryCountStatus>(nameof(InventoryCount.Status)) == BodeGo.API.Operations.Domain.Model.ValueObjects.InventoryCountStatus.Draft)))
+            throw new InvalidOperationException("Los conteos confirmados y sus detalles son inmutables.");
+        if (ChangeTracker.Entries<InventoryCountItem>().Any(e => e.State == EntityState.Added
+            && !ChangeTracker.Entries<InventoryCount>().Any(c => c.Entity.Id == e.Entity.CountId && c.State == EntityState.Added)))
+            throw new InvalidOperationException("Los detalles solo se agregan al registrar el conteo original.");
         if (ChangeTracker.Entries<SaleReturnItem>().Any(e => e.State == EntityState.Added
             && !ChangeTracker.Entries<SaleReturn>().Any(r => r.Entity.Id == e.Entity.ReturnId && r.State == EntityState.Added)))
             throw new InvalidOperationException("No se pueden agregar detalles a una devolucion registrada.");
