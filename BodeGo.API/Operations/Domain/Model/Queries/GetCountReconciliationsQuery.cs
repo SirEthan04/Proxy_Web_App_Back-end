@@ -1,0 +1,1 @@
+namespace BodeGo.API.Operations.Domain.Model.Queries; public record GetCountReconciliationsQuery(Guid CountId);

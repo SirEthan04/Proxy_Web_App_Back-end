@@ -15,6 +15,7 @@ public static class OperationsServiceCollectionExtensions
         services.AddScoped<IReconciliationRepository, ReconciliationRepository>();
         services.AddScoped<IReconciliationSession, ReconciliationSession>();
         services.AddScoped<IReconciliationService, ReconciliationService>();
+        services.AddScoped<IReconciliationQueryService, ReconciliationQueryService>();
         services.AddScoped<IInventoryMovementQueryService, InventoryMovementQueryService>();
         services.AddScoped<IOperationsRepository, OperationsRepository>();
         services.Configure<ApiBehaviorOptions>(OperationsValidationResponse.Configure);
