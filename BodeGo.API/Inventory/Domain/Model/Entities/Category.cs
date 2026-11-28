@@ -14,5 +14,12 @@ public class Category
         Description = description is null ? null : InventoryValidation.Text(description, 255, "texto de la descripción");
         Active = true;
     }
+    public void Update(string name, string? description)
+    {
+        var validName = InventoryValidation.Text(name, 100, "nombre de la categoria");
+        var validDescription = description is null ? null : InventoryValidation.Text(description, 255, "descripcion");
+        Name = validName;
+        Description = validDescription;
+    }
     public void Deactivate() => Active = false;
 }

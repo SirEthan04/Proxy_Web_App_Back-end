@@ -11,6 +11,8 @@ public static class InventoryServiceCollectionExtensions
     public static IServiceCollection AddInventory(this IServiceCollection services)
     {
         services.Configure<ApiBehaviorOptions>(InventoryValidationResponse.Configure);
+        services.AddScoped<IInventoryMaintenanceRepository, InventoryMaintenanceRepository>();
+        services.AddScoped<IInventoryMaintenanceService, InventoryMaintenanceService>();
         services.AddScoped<ICategoryRepository, CategoryRepository>();
         services.AddScoped<IProductRepository, ProductRepository>();
         services.AddScoped<ICategoryCommandService, CategoryCommandService>();
