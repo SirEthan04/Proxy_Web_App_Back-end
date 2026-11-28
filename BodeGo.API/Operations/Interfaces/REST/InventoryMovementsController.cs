@@ -1,9 +1,12 @@
+using Microsoft.AspNetCore.Authorization;
+using BodeGo.API.IAM.Infrastructure.Authentication;
 using BodeGo.API.Operations.Application.Services;
 using BodeGo.API.Operations.Domain.Model.Queries;
 using BodeGo.API.Operations.Interfaces.REST.Resources;
 using BodeGo.API.Operations.Interfaces.REST.Transform;
 using Microsoft.AspNetCore.Mvc;
 namespace BodeGo.API.Operations.Interfaces.REST;
+[Authorize(Policy = IamAuthenticationExtensions.Operations)]
 [ApiController]
 [Tags("Operations")]
 [Route("api/v1/inventory-movements")]

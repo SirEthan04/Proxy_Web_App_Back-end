@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Authorization;
 using BodeGo.API.IAM.Application.Services;
 using BodeGo.API.IAM.Infrastructure.Authentication;
 namespace BodeGo.API.Operations.Interfaces.REST;
+[Authorize(Policy = IamAuthenticationExtensions.Operations)]
 [ApiController]
 [Tags("Operations")]
 [Route("api/v1/inventory-counts")]
