@@ -3,5 +3,6 @@ using BodeGo.API.Commercial.Domain.Model.Commands;
 namespace BodeGo.API.Commercial.Application.Services;
 public interface ICommercialDraftService
 {
+    Task<PurchaseResult> Handle(CancelPurchaseDraftCommand command, CancellationToken ct);
     Task<PurchaseResult> Handle(UpdatePurchaseDraftCommand command, CancellationToken ct);
 }
