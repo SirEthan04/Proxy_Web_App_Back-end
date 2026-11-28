@@ -17,6 +17,7 @@ public partial class CommercialReceiptController(ICommercialReceiptService queri
         catch (ArgumentException e) { return Problem(statusCode: 400, title: e.Message); }
     }
     [HttpGet("purchases/{id}/receipt")]
+    [Microsoft.AspNetCore.Http.EndpointDescription("Comprobante interno no tributario. Precios registrados; nombres actuales del catalogo.")]
     [ProducesResponseType<InternalReceiptResult>(200)]
     [ProducesResponseType<ProblemDetails>(400), ProducesResponseType<ProblemDetails>(404)]
     public Task<IActionResult> Purchase(Guid id, CancellationToken ct) => Respond(() => queries.Handle(new GetPurchaseReceiptQuery(id), ct));

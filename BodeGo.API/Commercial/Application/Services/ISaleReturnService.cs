@@ -9,8 +9,13 @@ public interface ISaleReturnRepository
     Task<IReadOnlyList<SaleReturnItem>> ReturnedItems(Guid saleId, CancellationToken ct);
     Task<IReadOnlyList<SaleLotEvidence>> SoldLots(Guid saleId, CancellationToken ct);
     void Add(SaleReturn value);
+    Task<SaleReturnHistorySnapshot?> ReadHistory(Guid saleId, CancellationToken ct);
 }
 public interface ISaleReturnService
 {
     Task<SaleReturnRegistration> Handle(RegisterSaleReturnCommand command, CancellationToken ct);
+}
+public interface ISaleReturnQueryService
+{
+    Task<SaleReturnHistoryResult> Handle(BodeGo.API.Commercial.Domain.Model.Queries.GetSaleReturnsQuery query, CancellationToken ct);
 }

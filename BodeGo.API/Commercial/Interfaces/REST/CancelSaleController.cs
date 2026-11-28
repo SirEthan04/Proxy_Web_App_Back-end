@@ -6,6 +6,7 @@ namespace BodeGo.API.Commercial.Interfaces.REST;
 public partial class CommercialDraftController
 {
     [HttpPost("sales/{id}/cancel")]
+    [Microsoft.AspNetCore.Http.EndpointDescription("Cancela una venta Draft del propietario o Administrador, sin modificar stock.")]
     [ProducesResponseType<CommercialResponse>(200)]
     [ProducesResponseType<ProblemDetails>(400), ProducesResponseType<ProblemDetails>(404), ProducesResponseType<ProblemDetails>(409)]
     public Task<IActionResult> CancelSale(Guid id, CancelCommercialDraftResource body, CancellationToken ct) =>

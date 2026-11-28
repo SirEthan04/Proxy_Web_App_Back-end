@@ -6,6 +6,7 @@ namespace BodeGo.API.Commercial.Interfaces.REST;
 public partial class CommercialDraftController
 {
     [HttpPut("sales/{id}")]
+    [Microsoft.AspNetCore.Http.EndpointDescription("Reemplaza detalles solo en Draft y con expectedRevision vigente; no descuenta stock.")]
     [ProducesResponseType<CommercialResponse>(200)]
     [ProducesResponseType<ProblemDetails>(400), ProducesResponseType<ProblemDetails>(404), ProducesResponseType<ProblemDetails>(409)]
     public Task<IActionResult> UpdateSale(Guid id, UpdateCommercialDraftResource body, CancellationToken ct) =>

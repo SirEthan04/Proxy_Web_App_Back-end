@@ -11,6 +11,7 @@ namespace BodeGo.API.Commercial.Interfaces.REST;
 public partial class SaleReturnsController(ISaleReturnService commands) : ControllerBase
 {
     [HttpPost, Authorize(Policy = IamAuthenticationExtensions.Administrator)]
+    [Microsoft.AspNetCore.Http.EndpointDescription("Solo Administrador. Idempotency-Key obligatorio. Reintegro condicionado a aptitud y evidencia del lote original.")]
     [ProducesResponseType<SaleReturnResult>(201), ProducesResponseType<SaleReturnResult>(200)]
     [ProducesResponseType<ProblemDetails>(400), ProducesResponseType<ProblemDetails>(404), ProducesResponseType<ProblemDetails>(409)]
     public async Task<IActionResult> Create(Guid id, [FromHeader(Name = "Idempotency-Key")] Guid idempotencyKey,

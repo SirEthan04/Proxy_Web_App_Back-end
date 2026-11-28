@@ -26,7 +26,7 @@ public partial class CommercialReceiptRepository(BodeGoDbContext db) : ICommerci
         var sourceId = id.ToString();
         var actors = await db.InventoryMovements.AsNoTracking().Where(m => m.SourceId == sourceId && m.SourceType == type)
             .Select(m => m.UserId).Distinct().ToArrayAsync(ct);
-        return new(id, type, status, date, userId, creator, actors, total, revision, false,
+        return new(id, type, status, DateTime.SpecifyKind(date, DateTimeKind.Utc), userId, creator, actors, total, revision, false,
             items.Select(i => {
                 var lot = i.LotId.HasValue ? lots.GetValueOrDefault(i.LotId.Value) : null;
                 return new ReceiptItemResult(i.Id, i.ProductId, products[i.ProductId].Name.Value, i.Quantity, i.UnitAmount,

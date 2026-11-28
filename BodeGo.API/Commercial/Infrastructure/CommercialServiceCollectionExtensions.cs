@@ -16,6 +16,7 @@ public static class CommercialServiceCollectionExtensions
         services.AddScoped<ICommercialReceiptService, CommercialReceiptService>();
         services.AddScoped<ISaleReturnRepository, SaleReturnRepository>();
         services.AddScoped<ISaleReturnService, SaleReturnService>();
+        services.AddScoped<ISaleReturnQueryService, SaleReturnQueryService>();
         services.AddScoped<ICommercialConfirmationSession, CommercialConfirmationSession>();
         services.AddScoped<IPurchaseConfirmationService, PurchaseConfirmationService>();
         services.AddScoped<ISaleConfirmationService, SaleConfirmationService>();

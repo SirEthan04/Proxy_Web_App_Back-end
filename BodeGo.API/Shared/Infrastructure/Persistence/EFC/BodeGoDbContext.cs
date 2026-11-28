@@ -36,7 +36,7 @@ public class BodeGoDbContext(DbContextOptions<BodeGoDbContext> options) : DbCont
     {
         configurationBuilder.Properties<Guid>().HaveConversion<GuidToStringConverter>().HaveColumnType("varchar(36)").HaveMaxLength(36);
         configurationBuilder.Properties<DateTime>().HaveColumnType("datetime(6)");
-        configurationBuilder.Properties<DateOnly>().HaveColumnType("date");
+        configurationBuilder.Properties<DateOnly>().HaveConversion<DateOnlyCalendarConverter>().HaveColumnType("date");
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

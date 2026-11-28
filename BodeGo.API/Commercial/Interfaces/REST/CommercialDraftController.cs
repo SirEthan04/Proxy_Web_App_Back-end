@@ -18,6 +18,7 @@ public partial class CommercialDraftController(ICommercialDraftService service) 
         catch (ArgumentException e) { return Problem(statusCode: 400, title: e.Message); }
     }
     [HttpPut("purchases/{id}")]
+    [Microsoft.AspNetCore.Http.EndpointDescription("Reemplaza detalles solo en Draft. Requiere expectedRevision vigente; no modifica stock.")]
     [ProducesResponseType<CommercialResponse>(200)]
     [ProducesResponseType<ProblemDetails>(400), ProducesResponseType<ProblemDetails>(404), ProducesResponseType<ProblemDetails>(409)]
     public Task<IActionResult> UpdatePurchase(Guid id, UpdateCommercialDraftResource body, CancellationToken ct) =>
