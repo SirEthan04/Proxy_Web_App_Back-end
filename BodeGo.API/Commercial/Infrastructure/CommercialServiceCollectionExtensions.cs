@@ -10,6 +10,8 @@ public static class CommercialServiceCollectionExtensions
     public static IServiceCollection AddCommercial(this IServiceCollection services)
     {
         Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddSingleton<TimeProvider>(services, TimeProvider.System);
+        services.AddScoped<ICommercialDraftSession, CommercialDraftSession>();
+        services.AddScoped<ICommercialDraftService, CommercialDraftService>();
         services.AddScoped<ICommercialConfirmationSession, CommercialConfirmationSession>();
         services.AddScoped<IPurchaseConfirmationService, PurchaseConfirmationService>();
         services.AddScoped<ISaleConfirmationService, SaleConfirmationService>();
