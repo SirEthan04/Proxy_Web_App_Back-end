@@ -48,6 +48,13 @@ public class Product
         MinimumStock = value;
         Version = version;
     }
+    public void ChangeStatus(bool value)
+    {
+
+        var version = checked(Version + 1);
+        Active = value;
+        Version = version;
+    }
     public ProductLot ReceiveLot(string code, DateOnly? expirationDate, int quantity)
     {
         if (_lots.Any(l => l.LotCode.Equals(code?.Trim(), StringComparison.OrdinalIgnoreCase)))
