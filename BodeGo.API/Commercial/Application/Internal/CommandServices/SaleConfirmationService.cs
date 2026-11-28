@@ -13,7 +13,6 @@ public class SaleConfirmationService(ICommercialConfirmationSession session, ICu
     public Task<SaleResult> Handle(ConfirmSaleCommand command, CancellationToken ct = default)
     {
         ConfirmationRules.Id(command.Id);
-        var today = BodeGo.API.Commercial.Domain.Services.CommercialLotPolicy.BusinessDate(clock.GetUtcNow());
         return session.ExecuteAsync(async () =>
         {
             var sale = await session.LockSaleAsync(command.Id, ct)
@@ -30,6 +29,12 @@ public class SaleConfirmationService(ICommercialConfirmationSession session, ICu
                 ConfirmationRules.Product(product);
                 if (group.Sum(i => (long)i.Quantity.Value) > product.Stock.Value)
                     throw InsufficientStock();
+                products.Add(product.Id, product);
+            }
+            var today = BodeGo.API.Commercial.Domain.Services.CommercialLotPolicy.BusinessDate(clock.GetUtcNow());
+            foreach (var group in sale.Items.GroupBy(i => i.ProductId))
+            {
+                var product = products[group.Key];
                 foreach (var lotGroup in group.Where(i => i.LotId.HasValue).GroupBy(i => i.LotId!.Value))
                 {
                     var lot = product.Lots.SingleOrDefault(l => l.Id == lotGroup.Key)
@@ -38,10 +43,10 @@ public class SaleConfirmationService(ICommercialConfirmationSession session, ICu
                     if (lotGroup.Sum(i => (long)i.Quantity.Value) > lot.QuantityAvailable)
                         throw InsufficientStock();
                 }
-                products.Add(product.Id, product);
+
             }
             var movements = new List<InventoryMovement>();
-            // Reservar primero los lotes explícitos evita que el FIFO consuma sus unidades.
+            // Reservar primero los lotes explícitos evita que el FEFO consuma sus unidades.
             foreach (var item in sale.Items.OrderBy(i => i.LotId.HasValue ? 0 : 1).ThenBy(i => i.Id))
             {
                 var product = products[item.ProductId];
