@@ -8,7 +8,7 @@ using BodeGo.API.Operations.Domain.Model.ValueObjects;
 using BodeGo.API.IAM.Application.Services;
 namespace BodeGo.API.Commercial.Application.Internal.CommandServices;
 
-public class SaleConfirmationService(ICommercialConfirmationSession session, ICurrentUser currentUser) : ISaleConfirmationService
+public class SaleConfirmationService(ICommercialConfirmationSession session, ICurrentUser currentUser, TimeProvider clock) : ISaleConfirmationService
 {
     public Task<SaleResult> Handle(ConfirmSaleCommand command, CancellationToken ct = default)
     {
@@ -29,22 +29,28 @@ public class SaleConfirmationService(ICommercialConfirmationSession session, ICu
                 ConfirmationRules.Product(product);
                 if (group.Sum(i => (long)i.Quantity.Value) > product.Stock.Value)
                     throw InsufficientStock();
+                products.Add(product.Id, product);
+            }
+            var today = BodeGo.API.Commercial.Domain.Services.CommercialLotPolicy.BusinessDate(clock.GetUtcNow());
+            foreach (var group in sale.Items.GroupBy(i => i.ProductId))
+            {
+                var product = products[group.Key];
                 foreach (var lotGroup in group.Where(i => i.LotId.HasValue).GroupBy(i => i.LotId!.Value))
                 {
                     var lot = product.Lots.SingleOrDefault(l => l.Id == lotGroup.Key)
                         ?? throw new CommercialConfirmationException("El lote no existe o no pertenece al producto.");
+                    _ = BodeGo.API.Commercial.Domain.Services.CommercialLotPolicy.EligibleLots(product, lot.Id, today);
                     if (lotGroup.Sum(i => (long)i.Quantity.Value) > lot.QuantityAvailable)
                         throw InsufficientStock();
                 }
-                products.Add(product.Id, product);
+
             }
             var movements = new List<InventoryMovement>();
-            // Reservar primero los lotes explícitos evita que el FIFO consuma sus unidades.
+            // Reservar primero los lotes explícitos evita que el FEFO consuma sus unidades.
             foreach (var item in sale.Items.OrderBy(i => i.LotId.HasValue ? 0 : 1).ThenBy(i => i.Id))
             {
                 var product = products[item.ProductId];
-                var lots = product.Lots.Where(l => item.LotId == null || l.Id == item.LotId)
-                    .OrderBy(l => l.ReceivedAt).ThenBy(l => l.Id).ToArray();
+                var lots = BodeGo.API.Commercial.Domain.Services.CommercialLotPolicy.EligibleLots(product, item.LotId, today);
                 var remaining = item.Quantity.Value;
                 foreach (var lot in lots)
                 {

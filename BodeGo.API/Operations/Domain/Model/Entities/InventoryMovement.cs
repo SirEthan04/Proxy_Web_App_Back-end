@@ -17,7 +17,7 @@ public class InventoryMovement
         int quantityDelta, string sourceType, Guid sourceId)
     {
         if (!Enum.IsDefined(type)) throw new ArgumentOutOfRangeException(nameof(type));
-        if (quantityDelta == 0 || (type == MovementType.Purchase && quantityDelta < 0) ||
+        if (quantityDelta == 0 || ((type is MovementType.Purchase or MovementType.SaleReturn) && quantityDelta < 0) ||
             ((type == MovementType.Sale || type == MovementType.Waste) && quantityDelta > 0))
             throw new ArgumentOutOfRangeException(nameof(quantityDelta));
         Id = Guid.NewGuid();

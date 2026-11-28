@@ -16,7 +16,7 @@ public class PurchaseCommandService(IPurchaseRepository purchases, BodeGoDbConte
         ValidateItems(command.UserId, command.Items);
         await ValidateReferences(command.UserId, command.Items, cancellationToken);
         var purchase = new Purchase(command.UserId);
-        foreach (var item in command.Items) purchase.AddItem(item.ProductId, item.LotId, new Quantity(item.Quantity), new Money(item.UnitAmount));
+        foreach (var item in command.Items) purchase.AddItem(item.ProductId, item.LotId, new Quantity(item.Quantity), new Money(item.UnitAmount), item.ReceivedLotCode, item.ReceivedExpirationDate);
         await purchases.AddAsync(purchase, cancellationToken);
         return PurchaseResult.From(purchase);
     }
@@ -43,6 +43,8 @@ public class SaleCommandService(ISaleRepository sales, PurchaseCommandService va
     {
         CommercialIdentity.Creating(currentUser.User, command.UserId);
         PurchaseCommandService.ValidateItems(command.UserId, command.Items);
+        if (command.Items.Any(i => i.ReceivedLotCode is not null || i.ReceivedExpirationDate is not null))
+            throw new ArgumentException("Los metadatos de recepcion pertenecen exclusivamente a compras.");
         await validator.ValidateReferences(command.UserId, command.Items, cancellationToken);
         var sale = new Sale(command.UserId);
         foreach (var item in command.Items) sale.AddItem(item.ProductId, item.LotId, new Quantity(item.Quantity), new Money(item.UnitAmount));

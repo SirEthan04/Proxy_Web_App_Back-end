@@ -15,6 +15,8 @@ namespace BodeGo.API.Shared.Infrastructure.Persistence.EFC;
 
 public class BodeGoDbContext(DbContextOptions<BodeGoDbContext> options) : DbContext(options)
 {
+    public DbSet<SaleReturn> SaleReturns => Set<SaleReturn>();
+    public DbSet<SaleReturnItem> SaleReturnItems => Set<SaleReturnItem>();
     public DbSet<Role> Roles => Set<Role>();
     public DbSet<User> Users => Set<User>();
     public DbSet<Category> Categories => Set<Category>();
@@ -34,7 +36,7 @@ public class BodeGoDbContext(DbContextOptions<BodeGoDbContext> options) : DbCont
     {
         configurationBuilder.Properties<Guid>().HaveConversion<GuidToStringConverter>().HaveColumnType("varchar(36)").HaveMaxLength(36);
         configurationBuilder.Properties<DateTime>().HaveColumnType("datetime(6)");
-        configurationBuilder.Properties<DateOnly>().HaveColumnType("date");
+        configurationBuilder.Properties<DateOnly>().HaveConversion<DateOnlyCalendarConverter>().HaveColumnType("date");
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -47,14 +49,66 @@ public class BodeGoDbContext(DbContextOptions<BodeGoDbContext> options) : DbCont
         }
     }
 
+    private readonly HashSet<Guid> _draftPurchaseRemovals = [];
+    private readonly HashSet<Guid> _draftSaleRemovals = [];
+    internal IDisposable AllowDraftItemReplacement(Purchase purchase)
+    {
+        if (Database.CurrentTransaction is null || Entry(purchase).State != EntityState.Unchanged
+            || purchase.Status != BodeGo.API.Commercial.Domain.Model.ValueObjects.CommercialStatus.Draft)
+            throw new InvalidOperationException("Solo el flujo transaccional de borradores permite reemplazar detalles.");
+        _draftPurchaseRemovals.UnionWith(purchase.Items.Select(i => i.Id));
+        return new DraftScope(() => _draftPurchaseRemovals.Clear());
+    }
+    internal IDisposable AllowDraftItemReplacement(Sale sale)
+    {
+        if (Database.CurrentTransaction is null || Entry(sale).State != EntityState.Unchanged
+            || sale.Status != BodeGo.API.Commercial.Domain.Model.ValueObjects.CommercialStatus.Draft)
+            throw new InvalidOperationException("Solo el flujo transaccional de borradores permite reemplazar detalles.");
+        _draftSaleRemovals.UnionWith(sale.Items.Select(i => i.Id));
+        return new DraftScope(() => _draftSaleRemovals.Clear());
+    }
+    private bool DraftSaleRemoval(SaleItem item) => _draftSaleRemovals.Contains(item.Id)
+        && ChangeTracker.Entries<Sale>().Any(s => s.Entity.Id == item.SaleId
+            && s.State != EntityState.Deleted && s.Entity.Status == BodeGo.API.Commercial.Domain.Model.ValueObjects.CommercialStatus.Draft
+            && s.OriginalValues.GetValue<BodeGo.API.Commercial.Domain.Model.ValueObjects.CommercialStatus>(nameof(Sale.Status)) == BodeGo.API.Commercial.Domain.Model.ValueObjects.CommercialStatus.Draft);
+    private sealed class DraftScope(Action close) : IDisposable { public void Dispose() => close(); }
+    private bool DraftPurchaseRemoval(PurchaseItem item) => _draftPurchaseRemovals.Contains(item.Id)
+        && ChangeTracker.Entries<Purchase>().Any(p => p.Entity.Id == item.PurchaseId
+            && p.State != EntityState.Deleted && p.Entity.Status == BodeGo.API.Commercial.Domain.Model.ValueObjects.CommercialStatus.Draft
+            && p.OriginalValues.GetValue<BodeGo.API.Commercial.Domain.Model.ValueObjects.CommercialStatus>(nameof(Purchase.Status)) == BodeGo.API.Commercial.Domain.Model.ValueObjects.CommercialStatus.Draft);
     private void ProtectHistory()
     {
         ChangeTracker.DetectChanges();
+        if (ChangeTracker.Entries<SaleReturnItem>().Any(e => e.State == EntityState.Added
+            && !ChangeTracker.Entries<SaleReturn>().Any(r => r.Entity.Id == e.Entity.ReturnId && r.State == EntityState.Added)))
+            throw new InvalidOperationException("No se pueden agregar detalles a una devolucion registrada.");
+        if (ChangeTracker.Entries<PurchaseItem>().Any(e => e.State == EntityState.Added &&
+                !ChangeTracker.Entries<Purchase>().Any(p => p.Entity.Id == e.Entity.PurchaseId
+                    && p.OriginalValues.GetValue<BodeGo.API.Commercial.Domain.Model.ValueObjects.CommercialStatus>(nameof(Purchase.Status)) == BodeGo.API.Commercial.Domain.Model.ValueObjects.CommercialStatus.Draft))
+            || ChangeTracker.Entries<SaleItem>().Any(e => e.State == EntityState.Added &&
+                !ChangeTracker.Entries<Sale>().Any(s => s.Entity.Id == e.Entity.SaleId
+                    && s.OriginalValues.GetValue<BodeGo.API.Commercial.Domain.Model.ValueObjects.CommercialStatus>(nameof(Sale.Status)) == BodeGo.API.Commercial.Domain.Model.ValueObjects.CommercialStatus.Draft)))
+            throw new InvalidOperationException("No se pueden agregar detalles a documentos historicos.");
+        if (ChangeTracker.Entries<Purchase>().Any(e => e.State == EntityState.Modified
+                && e.OriginalValues.GetValue<BodeGo.API.Commercial.Domain.Model.ValueObjects.CommercialStatus>(nameof(Purchase.Status)) != BodeGo.API.Commercial.Domain.Model.ValueObjects.CommercialStatus.Draft)
+            || ChangeTracker.Entries<Sale>().Any(e => e.State == EntityState.Modified
+                && e.OriginalValues.GetValue<BodeGo.API.Commercial.Domain.Model.ValueObjects.CommercialStatus>(nameof(Sale.Status)) != BodeGo.API.Commercial.Domain.Model.ValueObjects.CommercialStatus.Draft))
+            throw new InvalidOperationException("Los documentos confirmados o cancelados son inmutables.");
+        if (ChangeTracker.Entries<PurchaseItem>().Any(e => e.State == EntityState.Modified &&
+                !ChangeTracker.Entries<Purchase>().Any(p => p.Entity.Id == e.Entity.PurchaseId && p.OriginalValues.GetValue<BodeGo.API.Commercial.Domain.Model.ValueObjects.CommercialStatus>(nameof(Purchase.Status)) == BodeGo.API.Commercial.Domain.Model.ValueObjects.CommercialStatus.Draft))
+            || ChangeTracker.Entries<SaleItem>().Any(e => e.State == EntityState.Modified &&
+                !ChangeTracker.Entries<Sale>().Any(p => p.Entity.Id == e.Entity.SaleId && p.OriginalValues.GetValue<BodeGo.API.Commercial.Domain.Model.ValueObjects.CommercialStatus>(nameof(Sale.Status)) == BodeGo.API.Commercial.Domain.Model.ValueObjects.CommercialStatus.Draft)))
+            throw new InvalidOperationException("No se pueden modificar detalles historicos.");
+        if (ChangeTracker.Entries().Any(e => (e.Entity is SaleReturn or SaleReturnItem)
+            && (e.State is EntityState.Modified or EntityState.Deleted)))
+            throw new InvalidOperationException("Las devoluciones registradas son inmutables.");
         if (ChangeTracker.Entries<InventoryMovement>().Any(e =>
                 e.State is EntityState.Modified or EntityState.Deleted))
             throw new InvalidOperationException("Historical inventory movements cannot be changed or deleted.");
         if (ChangeTracker.Entries().Any(e => e.State == EntityState.Deleted &&
-            e.Entity is Purchase or PurchaseItem or Sale or SaleItem or Waste or InventoryCount or InventoryCountItem))
+            (e.Entity is Purchase or Sale or Waste or InventoryCount or InventoryCountItem
+                || e.Entity is PurchaseItem item && !DraftPurchaseRemoval(item)
+                || e.Entity is SaleItem saleItem && !DraftSaleRemoval(saleItem))))
             throw new InvalidOperationException("Business history must be preserved.");
     }
 

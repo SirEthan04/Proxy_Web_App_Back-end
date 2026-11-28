@@ -18,8 +18,8 @@ public class InventoryMovementConfiguration : IEntityTypeConfiguration<Inventory
         builder.ToTable("inventory_movements", table =>
         {
             table.HasCheckConstraint("ck_inventory_movements_quantity", "quantity_delta <> 0");
-            table.HasCheckConstraint("ck_inventory_movements_type", "movement_type IN ('Purchase', 'Sale', 'Waste', 'CountAdjustment')");
-            table.HasCheckConstraint("ck_inventory_movements_sign", "(movement_type = 'Purchase' AND quantity_delta > 0) OR (movement_type IN ('Sale', 'Waste') AND quantity_delta < 0) OR movement_type = 'CountAdjustment'");
+            table.HasCheckConstraint("ck_inventory_movements_type", "movement_type IN ('Purchase', 'Sale', 'Waste', 'CountAdjustment', 'SaleReturn')");
+            table.HasCheckConstraint("ck_inventory_movements_sign", "(movement_type IN ('Purchase', 'SaleReturn') AND quantity_delta > 0) OR (movement_type IN ('Sale', 'Waste') AND quantity_delta < 0) OR movement_type = 'CountAdjustment'");
             table.HasCheckConstraint("ck_inventory_movements_source", "CHAR_LENGTH(TRIM(source_type)) > 0 AND CHAR_LENGTH(source_id) = 36");
         });
         builder.HasKey(x => x.Id);
