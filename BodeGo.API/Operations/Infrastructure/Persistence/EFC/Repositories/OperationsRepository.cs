@@ -4,7 +4,7 @@ using BodeGo.API.Operations.Domain.Repositories;
 using BodeGo.API.Shared.Infrastructure.Persistence.EFC;
 using Microsoft.EntityFrameworkCore;
 namespace BodeGo.API.Operations.Infrastructure.Persistence.EFC.Repositories;
-public class OperationsRepository(BodeGoDbContext context) : IOperationsRepository
+public partial class OperationsRepository(BodeGoDbContext context) : IOperationsRepository
 {
     public async Task<IReadOnlyList<InventoryMovement>> ListMovementsAsync(CancellationToken ct) =>
         await context.InventoryMovements.AsNoTracking().OrderByDescending(x => x.CreatedAt).ThenBy(x => x.Id).ToArrayAsync(ct);
@@ -17,5 +17,9 @@ public class OperationsRepository(BodeGoDbContext context) : IOperationsReposito
         context.Wastes.Add(waste);
         context.InventoryMovements.AddRange(movements);
     }
+    public Task<Waste?> FindWasteAsync(Guid id, CancellationToken ct) =>
+        context.Wastes.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct);
+    public Task<InventoryMovement?> FindMovementAsync(Guid id, CancellationToken ct) =>
+        context.InventoryMovements.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct);
     public void Add(InventoryCount count) => context.InventoryCounts.Add(count);
 }

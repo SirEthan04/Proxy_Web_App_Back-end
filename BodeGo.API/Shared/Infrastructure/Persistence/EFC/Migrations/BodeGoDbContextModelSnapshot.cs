@@ -193,7 +193,7 @@ namespace BodeGo.API.Shared.Infrastructure.Persistence.EFC.Migrations
                         .HasColumnType("int")
                         .HasColumnName("quantity");
 
-                    b.Property<DateOnly?>("ReceivedExpirationDate")
+                    b.Property<DateTime?>("ReceivedExpirationDate")
                         .HasColumnType("date")
                         .HasColumnName("received_expiration_date");
 
@@ -531,7 +531,7 @@ namespace BodeGo.API.Shared.Infrastructure.Persistence.EFC.Migrations
                         .HasColumnType("varchar(36)")
                         .HasColumnName("id");
 
-                    b.Property<DateOnly?>("ExpirationDate")
+                    b.Property<DateTime?>("ExpirationDate")
                         .HasColumnType("date")
                         .HasColumnName("expiration_date");
 
@@ -681,6 +681,63 @@ namespace BodeGo.API.Shared.Infrastructure.Persistence.EFC.Migrations
                         });
                 });
 
+            modelBuilder.Entity("BodeGo.API.Operations.Domain.Model.Aggregates.InventoryReconciliation", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(36)
+                        .HasColumnType("varchar(36)")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("AppliedAt")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("applied_at");
+
+                    b.Property<string>("CountId")
+                        .IsRequired()
+                        .HasMaxLength(36)
+                        .HasColumnType("varchar(36)")
+                        .HasColumnName("count_id");
+
+                    b.Property<string>("IdempotencyKey")
+                        .IsRequired()
+                        .HasMaxLength(36)
+                        .HasColumnType("varchar(36)")
+                        .HasColumnName("idempotency_key");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)")
+                        .HasColumnName("reason");
+
+                    b.Property<string>("RequestHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)")
+                        .HasColumnName("request_hash");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(36)
+                        .HasColumnType("varchar(36)")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CountId")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("CountId", "IdempotencyKey")
+                        .IsUnique();
+
+                    b.ToTable("inventory_reconciliations", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_reconciliations_reason", "CHAR_LENGTH(TRIM(reason)) > 0");
+                        });
+                });
+
             modelBuilder.Entity("BodeGo.API.Operations.Domain.Model.Aggregates.Waste", b =>
                 {
                     b.Property<string>("Id")
@@ -756,6 +813,10 @@ namespace BodeGo.API.Shared.Infrastructure.Persistence.EFC.Migrations
                         .HasColumnType("int")
                         .HasColumnName("difference");
 
+                    b.Property<int?>("ExpectedProductVersion")
+                        .HasColumnType("int")
+                        .HasColumnName("expected_product_version");
+
                     b.Property<int>("ExpectedQuantity")
                         .HasColumnType("int")
                         .HasColumnName("expected_quantity");
@@ -783,6 +844,8 @@ namespace BodeGo.API.Shared.Infrastructure.Persistence.EFC.Migrations
                     b.ToTable("inventory_count_items", null, t =>
                         {
                             t.HasCheckConstraint("ck_inventory_count_items_quantities", "expected_quantity >= 0 AND counted_quantity >= 0 AND difference = counted_quantity - expected_quantity");
+
+                            t.HasCheckConstraint("ck_inventory_count_version", "expected_product_version IS NULL OR expected_product_version >= 0");
                         });
                 });
 
@@ -855,6 +918,82 @@ namespace BodeGo.API.Shared.Infrastructure.Persistence.EFC.Migrations
                             t.HasCheckConstraint("ck_inventory_movements_source", "CHAR_LENGTH(TRIM(source_type)) > 0 AND CHAR_LENGTH(source_id) = 36");
 
                             t.HasCheckConstraint("ck_inventory_movements_type", "movement_type IN ('Purchase', 'Sale', 'Waste', 'CountAdjustment', 'SaleReturn')");
+                        });
+                });
+
+            modelBuilder.Entity("BodeGo.API.Operations.Domain.Model.Entities.InventoryReconciliationItem", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(36)
+                        .HasColumnType("varchar(36)")
+                        .HasColumnName("id");
+
+                    b.Property<string>("CountId")
+                        .IsRequired()
+                        .HasMaxLength(36)
+                        .HasColumnType("varchar(36)")
+                        .HasColumnName("count_id");
+
+                    b.Property<string>("CountItemId")
+                        .IsRequired()
+                        .HasMaxLength(36)
+                        .HasColumnType("varchar(36)")
+                        .HasColumnName("count_item_id");
+
+                    b.Property<string>("LotId")
+                        .IsRequired()
+                        .HasMaxLength(36)
+                        .HasColumnType("varchar(36)")
+                        .HasColumnName("lot_id");
+
+                    b.Property<string>("MovementId")
+                        .HasMaxLength(36)
+                        .HasColumnType("varchar(36)")
+                        .HasColumnName("movement_id");
+
+                    b.Property<int>("PreviousQuantity")
+                        .HasColumnType("int")
+                        .HasColumnName("previous_quantity");
+
+                    b.Property<string>("ProductId")
+                        .IsRequired()
+                        .HasMaxLength(36)
+                        .HasColumnType("varchar(36)")
+                        .HasColumnName("product_id");
+
+                    b.Property<int>("QuantityDelta")
+                        .HasColumnType("int")
+                        .HasColumnName("quantity_delta");
+
+                    b.Property<string>("ReconciliationId")
+                        .IsRequired()
+                        .HasMaxLength(36)
+                        .HasColumnType("varchar(36)")
+                        .HasColumnName("reconciliation_id");
+
+                    b.Property<int>("ResultingQuantity")
+                        .HasColumnType("int")
+                        .HasColumnName("resulting_quantity");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MovementId")
+                        .IsUnique();
+
+                    b.HasIndex("LotId", "ProductId");
+
+                    b.HasIndex("ReconciliationId", "CountId");
+
+                    b.HasIndex("ReconciliationId", "CountItemId")
+                        .IsUnique();
+
+                    b.HasIndex("CountItemId", "CountId", "ProductId");
+
+                    b.ToTable("inventory_reconciliation_items", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_reconciliation_movement", "(quantity_delta = 0 AND movement_id IS NULL) OR (quantity_delta <> 0 AND movement_id IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_reconciliation_quantities", "previous_quantity >= 0 AND resulting_quantity >= 0 AND quantity_delta = resulting_quantity - previous_quantity");
                         });
                 });
 
@@ -1018,6 +1157,21 @@ namespace BodeGo.API.Shared.Infrastructure.Persistence.EFC.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("BodeGo.API.Operations.Domain.Model.Aggregates.InventoryReconciliation", b =>
+                {
+                    b.HasOne("BodeGo.API.Operations.Domain.Model.Aggregates.InventoryCount", null)
+                        .WithMany()
+                        .HasForeignKey("CountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("BodeGo.API.IAM.Domain.Model.Aggregates.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("BodeGo.API.Operations.Domain.Model.Aggregates.Waste", b =>
                 {
                     b.HasOne("BodeGo.API.Inventory.Domain.Model.Aggregates.Product", null)
@@ -1081,6 +1235,35 @@ namespace BodeGo.API.Shared.Infrastructure.Persistence.EFC.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
+            modelBuilder.Entity("BodeGo.API.Operations.Domain.Model.Entities.InventoryReconciliationItem", b =>
+                {
+                    b.HasOne("BodeGo.API.Operations.Domain.Model.Entities.InventoryMovement", null)
+                        .WithMany()
+                        .HasForeignKey("MovementId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("BodeGo.API.Inventory.Domain.Model.Entities.ProductLot", null)
+                        .WithMany()
+                        .HasForeignKey("LotId", "ProductId")
+                        .HasPrincipalKey("Id", "ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("BodeGo.API.Operations.Domain.Model.Aggregates.InventoryReconciliation", null)
+                        .WithMany("Items")
+                        .HasForeignKey("ReconciliationId", "CountId")
+                        .HasPrincipalKey("Id", "CountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("BodeGo.API.Operations.Domain.Model.Entities.InventoryCountItem", null)
+                        .WithMany()
+                        .HasForeignKey("CountItemId", "CountId", "ProductId")
+                        .HasPrincipalKey("Id", "CountId", "ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("BodeGo.API.Commercial.Domain.Model.Aggregates.Purchase", b =>
                 {
                     b.Navigation("Items");
@@ -1102,6 +1285,11 @@ namespace BodeGo.API.Shared.Infrastructure.Persistence.EFC.Migrations
                 });
 
             modelBuilder.Entity("BodeGo.API.Operations.Domain.Model.Aggregates.InventoryCount", b =>
+                {
+                    b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("BodeGo.API.Operations.Domain.Model.Aggregates.InventoryReconciliation", b =>
                 {
                     b.Navigation("Items");
                 });

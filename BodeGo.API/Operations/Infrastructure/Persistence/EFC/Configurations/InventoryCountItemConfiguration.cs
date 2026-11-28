@@ -17,6 +17,7 @@ public class InventoryCountItemConfiguration : IEntityTypeConfiguration<Inventor
     {
         builder.ToTable("inventory_count_items", table =>
         {
+            table.HasCheckConstraint("ck_inventory_count_version", "expected_product_version IS NULL OR expected_product_version >= 0");
             table.HasCheckConstraint("ck_inventory_count_items_quantities", "expected_quantity >= 0 AND counted_quantity >= 0 AND difference = counted_quantity - expected_quantity");
         });
         builder.HasKey(x => x.Id);

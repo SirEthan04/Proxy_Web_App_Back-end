@@ -20,14 +20,14 @@ public class InventoryCount
         CountedAt = DateTime.UtcNow;
         Status = InventoryCountStatus.Draft;
     }
-    public void AddItem(Guid productId, Guid? lotId, int expected, int counted)
+    public void AddItem(Guid productId, Guid? lotId, int expected, int counted, int? expectedProductVersion = null)
     {
         RequireDraft();
         if (_items.Any(i => i.ProductId == productId && i.LotId == lotId))
             throw new InvalidOperationException("This product and lot have already been counted.");
         if (_items.Any(i => i.ProductId == productId && (i.LotId == null || lotId == null)))
             throw new InvalidOperationException("Do not mix whole-product counts and lot counts.");
-        _items.Add(new InventoryCountItem(Id, productId, lotId, expected, counted));
+        _items.Add(new InventoryCountItem(Id, productId, lotId, expected, counted, expectedProductVersion));
     }
     public void Confirm()
     {
