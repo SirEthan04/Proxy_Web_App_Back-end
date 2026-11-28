@@ -11,6 +11,7 @@ public partial class InventoryMaintenanceRepository(BodeGoDbContext db) : IInven
     public Task<bool> DuplicateCategory(Guid id, string name, CancellationToken ct) => db.Categories.AnyAsync(x => x.Id != id && x.Name == name, ct);
     public Task<bool> CategoryInUse(Guid id, CancellationToken ct) => db.Products.AnyAsync(x => x.CategoryId == id, ct);
     public void RemoveCategory(Category category) => db.Categories.Remove(category);
+    public Task<BodeGo.API.Inventory.Domain.Model.Aggregates.Product?> LoadProduct(Guid id, CancellationToken ct) => db.Products.SingleOrDefaultAsync(x => x.Id == id, ct);
     public async Task Save(CancellationToken ct)
     {
         try { await db.SaveChangesAsync(ct); }

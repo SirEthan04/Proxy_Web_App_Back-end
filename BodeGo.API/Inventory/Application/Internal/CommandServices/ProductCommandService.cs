@@ -13,6 +13,8 @@ public class ProductCommandService(IProductRepository products, ICategoryReposit
         var product = new Product(command.CategoryId, new ProductName(command.Name),
             new Money(command.SalePrice), new StockLevel(command.MinimumStock));
         if (await categories.FindByIdAsync(command.CategoryId, cancellationToken) is null) throw new CategoryNotFoundException();
+        var category = await categories.FindByIdAsync(command.CategoryId, cancellationToken);
+        if (category is not null && !category.Active) throw new ArgumentException("La categoria esta inactiva.");
         await products.AddAsync(product, cancellationToken);
         return ProductResult.From(product);
     }
