@@ -11,6 +11,7 @@ namespace BodeGo.API.Inventory.Interfaces.REST;
 [Route("api/v1/categories")]
 public class CategoriesController(ICategoryCommandService commands, ICategoryQueryService queries) : ControllerBase
 {
+    [Microsoft.AspNetCore.Authorization.Authorize(Policy = BodeGo.API.IAM.Infrastructure.Authentication.IamAuthenticationExtensions.Administrator)]
     [HttpPost]
     [ProducesResponseType<CategoryResource>(201)]
     [ProducesResponseType<ProblemDetails>(400)]
