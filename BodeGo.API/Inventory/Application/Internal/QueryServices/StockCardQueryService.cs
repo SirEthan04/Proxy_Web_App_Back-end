@@ -9,6 +9,10 @@ public sealed class StockCardQueryService(IStockCardRepository repository) : ISt
     public async Task<StockCardResult> Handle(GetStockCardQuery query, CancellationToken ct)
     {
         InventoryValidation.Id(query.ProductId);
+        if (query.Page < 1 || query.PageSize is < 1 or > 100 || query.From > query.To
+            || query.From?.Year < 1000 || query.To?.Year < 1000)
+            throw new ArgumentException("Rango o paginacion invalidos.");
+        var offset = ((long)query.Page - 1) * query.PageSize;
         var snapshot = await repository.Read(query.ProductId, ct)
             ?? throw new InventoryMaintenanceException("No se encontro el producto.", 404);
         var net = snapshot.Movements.Sum(m => (long)m.QuantityDelta);
@@ -35,6 +39,16 @@ public sealed class StockCardQueryService(IStockCardRepository repository) : ISt
             warnings.Add("No hay datos suficientes o coherentes para mostrar saldos historicos; se omiten las estimaciones por movimiento.");
             rows = rows.Select(r => r with { EstimatedOpeningBalance = null, EstimatedClosingBalance = null }).ToList();
         }
-        return new(query.ProductId, snapshot.CurrentStock, net, inferred, false, warnings, rows);
+        var start = query.From?.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        var end = query.To.HasValue && query.To != DateOnly.MaxValue
+            ? query.To.Value.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc) : (DateTime?)null;
+        var period = rows.Where(r => (!start.HasValue || r.CreatedAt >= start)
+            && (!end.HasValue || r.CreatedAt < end)).ToArray();
+        long? periodOpening = sufficient && inferred == 0
+            ? inferred + snapshot.Movements.Where(m => start.HasValue && m.CreatedAt < start).Sum(m => (long)m.QuantityDelta)
+            : null;
+        var page = offset >= period.Length ? [] : period.Skip((int)offset).Take(query.PageSize).ToArray();
+        return new(query.ProductId, snapshot.CurrentStock, net, inferred, false, warnings,
+            query.Page, query.PageSize, period.Length, periodOpening, page);
     }
 }

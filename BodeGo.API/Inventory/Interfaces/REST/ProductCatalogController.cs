@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace BodeGo.API.Inventory.Interfaces.REST;
 public partial class InventoryMaintenanceController
 {
+    [Microsoft.AspNetCore.Http.EndpointDescription("Reemplaza nombre y categoria activa. expectedVersion obligatorio; no acepta stock, precio, minimo ni estado; 409 si cambio.")]
     [HttpPut("products/{id}")]
     [ProducesResponseType<ProductResult>(200)]
     [ProducesResponseType<ProblemDetails>(400), ProducesResponseType<ProblemDetails>(404), ProducesResponseType<ProblemDetails>(409)]

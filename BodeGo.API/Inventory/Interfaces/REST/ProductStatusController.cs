@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace BodeGo.API.Inventory.Interfaces.REST;
 public partial class InventoryMaintenanceController
 {
+    [Microsoft.AspNetCore.Http.EndpointDescription("Baja logica o reactivacion con expectedVersion. Conserva stock, lotes e historia; las confirmaciones existentes rechazan inactivos.")]
     [HttpPatch("products/{id}/status")]
     [ProducesResponseType<ProductResult>(200)]
     [ProducesResponseType<ProblemDetails>(400), ProducesResponseType<ProblemDetails>(404), ProducesResponseType<ProblemDetails>(409)]

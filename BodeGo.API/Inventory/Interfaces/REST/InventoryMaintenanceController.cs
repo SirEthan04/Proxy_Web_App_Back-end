@@ -18,6 +18,7 @@ public partial class InventoryMaintenanceController(IInventoryMaintenanceService
         catch (ArgumentException) { return Problem(statusCode: 400, title: "Datos invalidos. Revise identificadores, longitudes y valores permitidos."); }
         catch (OverflowException) { return Problem(statusCode: 409, title: "Se alcanzo el limite de version del producto."); }
     }
+    [Microsoft.AspNetCore.Http.EndpointDescription("Reemplaza nombre y descripcion de categoria; GUID permanente, nombre unico; requiere Administrador.")]
     [HttpPut("categories/{id}")]
     [ProducesResponseType<CategoryResult>(200)]
     [ProducesResponseType<ProblemDetails>(400), ProducesResponseType<ProblemDetails>(404), ProducesResponseType<ProblemDetails>(409)]

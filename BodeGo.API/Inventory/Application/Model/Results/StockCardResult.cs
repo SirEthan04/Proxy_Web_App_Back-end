@@ -6,4 +6,4 @@ public sealed record StockCardRow(Guid Id, DateTime CreatedAt, string MovementTy
     long? EstimatedOpeningBalance, long? EstimatedClosingBalance, Guid? LotId, string SourceType, string SourceId);
 public sealed record StockCardResult(Guid ProductId, int CurrentStock, long RecordedNetMovement,
     long InferredUnrecordedOpeningBalance, bool HistoricalCompletenessVerified,
-    IReadOnlyList<string> Warnings, IReadOnlyList<StockCardRow> Items);
+    IReadOnlyList<string> Warnings, int Page, int PageSize, int TotalItems, long? EstimatedPeriodOpeningBalance, IReadOnlyList<StockCardRow> Items);

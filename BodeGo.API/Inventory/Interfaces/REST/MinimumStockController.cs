@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace BodeGo.API.Inventory.Interfaces.REST;
 public partial class InventoryMaintenanceController
 {
+    [Microsoft.AspNetCore.Http.EndpointDescription("Minimo entero no negativo; expectedVersion obligatorio. No modifica stock real ni genera alertas automaticamente.")]
     [HttpPatch("products/{id}/minimum-stock")]
     [ProducesResponseType<ProductResult>(200)]
     [ProducesResponseType<ProblemDetails>(400), ProducesResponseType<ProblemDetails>(404), ProducesResponseType<ProblemDetails>(409)]
