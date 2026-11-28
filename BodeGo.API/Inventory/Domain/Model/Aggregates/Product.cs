@@ -34,6 +34,13 @@ public class Product
         Name = name;
         Version = version;
     }
+    public void ChangeSalePrice(Money value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        var version = checked(Version + 1);
+        SalePrice = value;
+        Version = version;
+    }
     public ProductLot ReceiveLot(string code, DateOnly? expirationDate, int quantity)
     {
         if (_lots.Any(l => l.LotCode.Equals(code?.Trim(), StringComparison.OrdinalIgnoreCase)))
