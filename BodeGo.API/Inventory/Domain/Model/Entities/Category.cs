@@ -21,5 +21,6 @@ public class Category
         Name = validName;
         Description = validDescription;
     }
+    public void Activate() => Active = true;
     public void Deactivate() => Active = false;
 }
