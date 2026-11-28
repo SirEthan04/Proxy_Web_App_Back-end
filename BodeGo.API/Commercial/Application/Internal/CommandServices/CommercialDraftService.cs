@@ -3,7 +3,7 @@ using BodeGo.API.Commercial.Application.Services;
 using BodeGo.API.Commercial.Domain.Model.Commands;
 using BodeGo.API.IAM.Application.Services;
 namespace BodeGo.API.Commercial.Application.Internal.CommandServices;
-public partial class CommercialDraftService(ICommercialDraftSession session, PurchaseCommandService validator, ICurrentUser currentUser) : ICommercialDraftService
+public partial class CommercialDraftService(ICommercialDraftSession session, PurchaseCommandService validator, ICurrentUser currentUser, ICommercialConfirmationSession inventory, TimeProvider clock) : ICommercialDraftService
 {
     public Task<PurchaseResult> Handle(UpdatePurchaseDraftCommand command, CancellationToken ct)
     {

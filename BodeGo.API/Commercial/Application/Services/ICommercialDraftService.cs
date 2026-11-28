@@ -4,5 +4,6 @@ namespace BodeGo.API.Commercial.Application.Services;
 public interface ICommercialDraftService
 {
     Task<PurchaseResult> Handle(CancelPurchaseDraftCommand command, CancellationToken ct);
+    Task<SaleResult> Handle(UpdateSaleDraftCommand command, CancellationToken ct);
     Task<PurchaseResult> Handle(UpdatePurchaseDraftCommand command, CancellationToken ct);
 }

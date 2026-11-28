@@ -29,6 +29,16 @@ public class Sale
         _items.Add(item);
         Total = total;
     }
+    public void ReplaceItems(IReadOnlyList<BodeGo.API.Commercial.Domain.Model.Commands.CommercialItemCommand> items)
+    {
+        RequireDraft();
+        if (items is null || items.Count == 0) throw new ArgumentException("Incluya al menos un detalle.");
+        if (items.Any(i => i.ReceivedLotCode is not null || i.ReceivedExpirationDate.HasValue))
+            throw new ArgumentException("Una venta no recibe metadatos de lotes nuevos.");
+        var replacements = items.Select(i => new SaleItem(Id, i.ProductId, i.LotId, new Quantity(i.Quantity), new Money(i.UnitAmount))).ToArray();
+        var total = new Money(replacements.Sum(i => i.Subtotal.Value));
+        _items.Clear(); _items.AddRange(replacements); Total = total;
+    }
     public void Confirm()
     {
         RequireDraft();

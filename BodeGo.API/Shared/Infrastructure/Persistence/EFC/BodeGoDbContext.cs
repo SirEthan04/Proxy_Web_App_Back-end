@@ -57,6 +57,18 @@ public class BodeGoDbContext(DbContextOptions<BodeGoDbContext> options) : DbCont
         _draftPurchaseRemovals.UnionWith(purchase.Items.Select(i => i.Id));
         return new DraftScope(() => _draftPurchaseRemovals.Clear());
     }
+    internal IDisposable AllowDraftItemReplacement(Sale sale)
+    {
+        if (Database.CurrentTransaction is null || Entry(sale).State != EntityState.Unchanged
+            || sale.Status != BodeGo.API.Commercial.Domain.Model.ValueObjects.CommercialStatus.Draft)
+            throw new InvalidOperationException("Solo el flujo transaccional de borradores permite reemplazar detalles.");
+        _draftSaleRemovals.UnionWith(sale.Items.Select(i => i.Id));
+        return new DraftScope(() => _draftSaleRemovals.Clear());
+    }
+    private bool DraftSaleRemoval(SaleItem item) => _draftSaleRemovals.Contains(item.Id)
+        && ChangeTracker.Entries<Sale>().Any(s => s.Entity.Id == item.SaleId
+            && s.State != EntityState.Deleted && s.Entity.Status == BodeGo.API.Commercial.Domain.Model.ValueObjects.CommercialStatus.Draft
+            && s.OriginalValues.GetValue<BodeGo.API.Commercial.Domain.Model.ValueObjects.CommercialStatus>(nameof(Sale.Status)) == BodeGo.API.Commercial.Domain.Model.ValueObjects.CommercialStatus.Draft);
     private sealed class DraftScope(Action close) : IDisposable { public void Dispose() => close(); }
     private bool DraftPurchaseRemoval(PurchaseItem item) => _draftPurchaseRemovals.Contains(item.Id)
         && ChangeTracker.Entries<Purchase>().Any(p => p.Entity.Id == item.PurchaseId
@@ -79,8 +91,9 @@ public class BodeGoDbContext(DbContextOptions<BodeGoDbContext> options) : DbCont
                 e.State is EntityState.Modified or EntityState.Deleted))
             throw new InvalidOperationException("Historical inventory movements cannot be changed or deleted.");
         if (ChangeTracker.Entries().Any(e => e.State == EntityState.Deleted &&
-            (e.Entity is Purchase or Sale or SaleItem or Waste or InventoryCount or InventoryCountItem
-                || e.Entity is PurchaseItem item && !DraftPurchaseRemoval(item))))
+            (e.Entity is Purchase or Sale or Waste or InventoryCount or InventoryCountItem
+                || e.Entity is PurchaseItem item && !DraftPurchaseRemoval(item)
+                || e.Entity is SaleItem saleItem && !DraftSaleRemoval(saleItem))))
             throw new InvalidOperationException("Business history must be preserved.");
     }
 
