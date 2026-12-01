@@ -32,6 +32,8 @@ public class BodeGoDbContext(DbContextOptions<BodeGoDbContext> options) : DbCont
     public DbSet<Waste> Wastes => Set<Waste>();
     public DbSet<InventoryCount> InventoryCounts => Set<InventoryCount>();
     public DbSet<InventoryCountItem> InventoryCountItems => Set<InventoryCountItem>();
+    public DbSet<BodeGo.API.Monitoring.Domain.Model.Aggregates.AlertRules> AlertRules => Set<BodeGo.API.Monitoring.Domain.Model.Aggregates.AlertRules>();
+    public DbSet<BodeGo.API.Monitoring.Domain.Model.Aggregates.AlertEvaluation> AlertEvaluations => Set<BodeGo.API.Monitoring.Domain.Model.Aggregates.AlertEvaluation>();
     public DbSet<Alert> Alerts => Set<Alert>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
@@ -81,6 +83,13 @@ public class BodeGoDbContext(DbContextOptions<BodeGoDbContext> options) : DbCont
     private void ProtectHistory()
     {
         ChangeTracker.DetectChanges();
+        if (ChangeTracker.Entries<BodeGo.API.Monitoring.Domain.Model.Aggregates.AlertEvaluation>().Any(e => e.State is EntityState.Modified or EntityState.Deleted)
+            || ChangeTracker.Entries<BodeGo.API.Monitoring.Domain.Model.Aggregates.AlertRules>().Any(e => e.State == EntityState.Deleted)
+            || ChangeTracker.Entries<Alert>().Any(e => e.State == EntityState.Deleted))
+            throw new InvalidOperationException("El historial de Monitoring no se puede eliminar ni reescribir.");
+        var alertChanges = new[] { nameof(Alert.Status), nameof(Alert.AttendedByUserId), nameof(Alert.AttendedAt), nameof(Alert.ActiveKey), nameof(Alert.ResolvedAt), nameof(Alert.ResolutionReason) };
+        if (ChangeTracker.Entries<Alert>().Any(e => e.State == EntityState.Modified && e.Properties.Any(p => p.IsModified && !alertChanges.Contains(p.Metadata.Name))))
+            throw new InvalidOperationException("La evidencia original de la alerta es inmutable.");
         if (ChangeTracker.Entries().Any(e => e.Entity is InventoryReconciliation or InventoryReconciliationItem
                 && e.State is EntityState.Modified or EntityState.Deleted))
             throw new InvalidOperationException("Las conciliaciones registradas son inmutables.");

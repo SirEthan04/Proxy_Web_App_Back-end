@@ -1,0 +1,1 @@
+namespace BodeGo.API.Monitoring.Domain.Model.Commands; public sealed record AttendAlertCommand(Guid Id);

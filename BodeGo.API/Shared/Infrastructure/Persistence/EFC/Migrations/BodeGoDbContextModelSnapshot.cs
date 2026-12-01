@@ -577,6 +577,11 @@ namespace BodeGo.API.Shared.Infrastructure.Persistence.EFC.Migrations
                         .HasColumnType("varchar(36)")
                         .HasColumnName("id");
 
+                    b.Property<string>("ActiveKey")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("active_key");
+
                     b.Property<string>("AlertType")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -592,9 +597,23 @@ namespace BodeGo.API.Shared.Infrastructure.Persistence.EFC.Migrations
                         .HasColumnType("varchar(36)")
                         .HasColumnName("attended_by_user_id");
 
+                    b.Property<string>("Condition")
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)")
+                        .HasColumnName("condition");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime(6)")
                         .HasColumnName("created_at");
+
+                    b.Property<string>("EvaluationId")
+                        .HasMaxLength(36)
+                        .HasColumnType("varchar(36)")
+                        .HasColumnName("evaluation_id");
+
+                    b.Property<string>("EvidenceJson")
+                        .HasColumnType("longtext")
+                        .HasColumnName("evidence_json");
 
                     b.Property<string>("LotId")
                         .HasMaxLength(36)
@@ -613,6 +632,15 @@ namespace BodeGo.API.Shared.Infrastructure.Persistence.EFC.Migrations
                         .HasColumnType("varchar(36)")
                         .HasColumnName("product_id");
 
+                    b.Property<string>("ResolutionReason")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)")
+                        .HasColumnName("resolution_reason");
+
+                    b.Property<DateTime?>("ResolvedAt")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("resolved_at");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(25)
@@ -621,7 +649,12 @@ namespace BodeGo.API.Shared.Infrastructure.Persistence.EFC.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ActiveKey")
+                        .IsUnique();
+
                     b.HasIndex("AttendedByUserId");
+
+                    b.HasIndex("EvaluationId");
 
                     b.HasIndex("ProductId");
 
@@ -631,15 +664,136 @@ namespace BodeGo.API.Shared.Infrastructure.Persistence.EFC.Migrations
 
                     b.ToTable("alerts", null, t =>
                         {
-                            t.HasCheckConstraint("ck_alerts_attendance", "(status = 'Pending' AND attended_at IS NULL AND attended_by_user_id IS NULL) OR (status = 'Attended' AND attended_at IS NOT NULL AND attended_by_user_id IS NOT NULL AND attended_at >= created_at)");
+                            t.HasCheckConstraint("ck_alerts_attendance", "((attended_at IS NULL AND attended_by_user_id IS NULL AND status <> 'Attended') OR (attended_at IS NOT NULL AND attended_by_user_id IS NOT NULL AND attended_at >= created_at AND status <> 'Pending'))");
+
+                            t.HasCheckConstraint("ck_alerts_condition", "`condition` IS NULL OR (`condition` = 'LowStock' AND alert_type = 'LowStock' AND lot_id IS NULL) OR (`condition` = 'OutOfStock' AND alert_type = 'OutOfStock' AND lot_id IS NULL) OR (`condition` IN ('ExpiringLot','ExpiredLot') AND alert_type = 'Expiration' AND lot_id IS NOT NULL)");
 
                             t.HasCheckConstraint("ck_alerts_expiration", "alert_type <> 'Expiration' OR lot_id IS NOT NULL");
 
+                            t.HasCheckConstraint("ck_alerts_managed", "(`condition` IS NULL AND evidence_json IS NULL AND evaluation_id IS NULL AND active_key IS NULL AND resolved_at IS NULL AND resolution_reason IS NULL AND status <> 'Resolved') OR (`condition` IS NOT NULL AND evidence_json IS NOT NULL AND JSON_VALID(evidence_json) AND evaluation_id IS NOT NULL AND ((status <> 'Resolved' AND active_key IS NOT NULL AND resolved_at IS NULL AND resolution_reason IS NULL) OR (status = 'Resolved' AND active_key IS NULL AND resolved_at IS NOT NULL AND resolved_at >= created_at AND resolution_reason IS NOT NULL AND (attended_at IS NULL OR resolved_at >= attended_at))))");
+
                             t.HasCheckConstraint("ck_alerts_message", "CHAR_LENGTH(TRIM(message)) > 0");
 
-                            t.HasCheckConstraint("ck_alerts_status", "status IN ('Pending', 'Attended')");
+                            t.HasCheckConstraint("ck_alerts_status", "status IN ('Pending', 'Attended', 'Resolved')");
 
                             t.HasCheckConstraint("ck_alerts_type", "alert_type IN ('LowStock', 'OutOfStock', 'Expiration')");
+                        });
+                });
+
+            modelBuilder.Entity("BodeGo.API.Monitoring.Domain.Model.Aggregates.AlertEvaluation", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(36)
+                        .HasColumnType("varchar(36)")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("EvaluatedAt")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("evaluated_at");
+
+                    b.Property<string>("EvidenceJson")
+                        .IsRequired()
+                        .HasColumnType("longtext")
+                        .HasColumnName("evidence_json");
+
+                    b.Property<string>("IdempotencyKey")
+                        .IsRequired()
+                        .HasMaxLength(36)
+                        .HasColumnType("varchar(36)")
+                        .HasColumnName("idempotency_key");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)")
+                        .HasColumnName("reason");
+
+                    b.Property<string>("RequestHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)")
+                        .HasColumnName("request_hash");
+
+                    b.Property<string>("ResultJson")
+                        .IsRequired()
+                        .HasColumnType("longtext")
+                        .HasColumnName("result_json");
+
+                    b.Property<int>("RulesVersion")
+                        .HasColumnType("int")
+                        .HasColumnName("rules_version");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(36)
+                        .HasColumnType("varchar(36)")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IdempotencyKey")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("alert_evaluations", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_alert_evaluation_json", "JSON_VALID(evidence_json) AND JSON_VALID(result_json)");
+
+                            t.HasCheckConstraint("ck_alert_evaluation_reason", "CHAR_LENGTH(TRIM(reason)) > 0 AND rules_version >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("BodeGo.API.Monitoring.Domain.Model.Aggregates.AlertRules", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    b.Property<int>("AdvanceDays")
+                        .HasColumnType("int")
+                        .HasColumnName("advance_days");
+
+                    b.Property<bool>("ExpiredEnabled")
+                        .HasColumnType("tinyint(1)")
+                        .HasColumnName("expired_enabled");
+
+                    b.Property<bool>("ExpiringEnabled")
+                        .HasColumnType("tinyint(1)")
+                        .HasColumnName("expiring_enabled");
+
+                    b.Property<bool>("LowStockEnabled")
+                        .HasColumnType("tinyint(1)")
+                        .HasColumnName("low_stock_enabled");
+
+                    b.Property<bool>("OutOfStockEnabled")
+                        .HasColumnType("tinyint(1)")
+                        .HasColumnName("out_of_stock_enabled");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("alert_rules", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_alert_rules_singleton", "id = 1");
+
+                            t.HasCheckConstraint("ck_alert_rules_values", "advance_days BETWEEN 0 AND 365 AND version >= 0");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            AdvanceDays = 7,
+                            ExpiredEnabled = true,
+                            ExpiringEnabled = true,
+                            LowStockEnabled = true,
+                            OutOfStockEnabled = true,
+                            Version = 0
                         });
                 });
 
@@ -1135,6 +1289,11 @@ namespace BodeGo.API.Shared.Infrastructure.Persistence.EFC.Migrations
                         .HasForeignKey("AttendedByUserId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("BodeGo.API.Monitoring.Domain.Model.Aggregates.AlertEvaluation", null)
+                        .WithMany()
+                        .HasForeignKey("EvaluationId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("BodeGo.API.Inventory.Domain.Model.Aggregates.Product", null)
                         .WithMany()
                         .HasForeignKey("ProductId")
@@ -1146,6 +1305,15 @@ namespace BodeGo.API.Shared.Infrastructure.Persistence.EFC.Migrations
                         .HasForeignKey("LotId", "ProductId")
                         .HasPrincipalKey("Id", "ProductId")
                         .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("BodeGo.API.Monitoring.Domain.Model.Aggregates.AlertEvaluation", b =>
+                {
+                    b.HasOne("BodeGo.API.IAM.Domain.Model.Aggregates.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("BodeGo.API.Operations.Domain.Model.Aggregates.InventoryCount", b =>
