@@ -11,6 +11,7 @@ public static class MonitoringServiceCollectionExtensions
         Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddSingleton<TimeProvider>(services, TimeProvider.System);
         services.AddScoped<IAlertEvaluationService, BodeGo.API.Monitoring.Application.Internal.CommandServices.AlertEvaluationService>();
         services.AddScoped<IAlertAttentionService, BodeGo.API.Monitoring.Application.Internal.CommandServices.AlertAttentionService>();
+        services.AddScoped<IAlertRulesQueryService, AlertRulesQueryService>();
         services.AddScoped<IAlertRepository, AlertRepository>();
         services.AddScoped<IAlertQueryService, AlertQueryService>();
         return services;
