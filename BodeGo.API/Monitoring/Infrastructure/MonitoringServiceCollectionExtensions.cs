@@ -7,6 +7,8 @@ public static class MonitoringServiceCollectionExtensions
 {
     public static IServiceCollection AddMonitoring(this IServiceCollection services)
     {
+        services.AddScoped<IMonitoringStore, BodeGo.API.Monitoring.Infrastructure.Persistence.EFC.MonitoringStore>();
+        Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddSingleton<TimeProvider>(services, TimeProvider.System);
         services.AddScoped<IAlertRepository, AlertRepository>();
         services.AddScoped<IAlertQueryService, AlertQueryService>();
         return services;
