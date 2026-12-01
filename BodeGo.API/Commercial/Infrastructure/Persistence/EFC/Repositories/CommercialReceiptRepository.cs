@@ -6,10 +6,10 @@ using Microsoft.EntityFrameworkCore;
 namespace BodeGo.API.Commercial.Infrastructure.Persistence.EFC.Repositories;
 public partial class CommercialReceiptRepository(BodeGoDbContext db) : ICommercialReceiptRepository
 {
-    public async Task<InternalReceiptResult?> Purchase(Guid id, CancellationToken ct)
+    public async Task<InternalReceiptResult?> Purchase(Guid id, Guid? ownerId, CancellationToken ct)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
-        var document = await db.Purchases.AsNoTracking().Include(p => p.Items).SingleOrDefaultAsync(p => p.Id == id, ct);
+        var document = await CommercialReadQueries.Purchases(db, ownerId).Include(p => p.Items).SingleOrDefaultAsync(p => p.Id == id, ct);
         if (document is null) return null;
         var result = PurchaseResult.From(document);
         return await Assemble(result.Id, result.UserId, result.Status, result.RegisteredAt, result.Total,

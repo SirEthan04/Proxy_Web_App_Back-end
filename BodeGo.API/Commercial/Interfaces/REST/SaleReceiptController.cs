@@ -5,7 +5,7 @@ namespace BodeGo.API.Commercial.Interfaces.REST;
 public partial class CommercialReceiptController
 {
     [HttpGet("sales/{id}/receipt")]
-    [Microsoft.AspNetCore.Http.EndpointDescription("Comprobante interno de venta; no constituye comprobante SUNAT.")]
+    [Microsoft.AspNetCore.Http.EndpointDescription("Comprobante interno de venta para Administrador o creador autenticado; ajeno responde 404. No constituye comprobante SUNAT.")]
     [ProducesResponseType<InternalReceiptResult>(200)]
     [ProducesResponseType<ProblemDetails>(400), ProducesResponseType<ProblemDetails>(404)]
     public Task<IActionResult> Sale(Guid id, CancellationToken ct) => Respond(() => queries.Handle(new GetSaleReceiptQuery(id), ct));

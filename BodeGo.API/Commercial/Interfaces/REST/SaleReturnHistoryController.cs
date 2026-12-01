@@ -9,7 +9,7 @@ namespace BodeGo.API.Commercial.Interfaces.REST;
 public partial class SaleReturnsController
 {
     [HttpGet, Authorize(Policy = IamAuthenticationExtensions.Commercial)]
-    [Microsoft.AspNetCore.Http.EndpointDescription("Consulta devoluciones reales y cantidades pendientes de devolver de una venta Confirmed.")]
+    [Microsoft.AspNetCore.Http.EndpointDescription("Consulta devoluciones de venta Confirmed: Administrador o creador autenticado. Venta ajena responde 404 antes de consultar su historial.")]
     [ProducesResponseType<SaleReturnHistoryResult>(200)]
     [ProducesResponseType<ProblemDetails>(400), ProducesResponseType<ProblemDetails>(404), ProducesResponseType<ProblemDetails>(409)]
     public async Task<IActionResult> Get(Guid id, [FromServices] ISaleReturnQueryService queries, CancellationToken ct)

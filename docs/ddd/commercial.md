@@ -1,6 +1,58 @@
-﻿# Commercial: compras, ventas y devoluciones
+# Commercial: compras, ventas y devoluciones
 
-El módulo tiene 16 operaciones; la API completa conserva 48. Todos los identificadores siguen siendo GUID. Las lecturas comerciales requieren JWT de Administrador o Empleado. Nunca enviar userId: el responsable procede de la identidad autenticada.
+El módulo tiene 16 operaciones; la API completa conserva 58. Todos los identificadores siguen siendo GUID. Las lecturas comerciales requieren JWT de Administrador o Empleado. Nunca enviar userId: el responsable procede de la identidad autenticada.
+
+## Permisos por propietario (corrección posterior a Monitoring)
+
+La identidad procede de `ICurrentUser` y del JWT validado, con usuario activo y rol vigente. No se acepta `userId` del cliente para seleccionar el propietario. Los importes de compras propias son una excepción operativa explícita para Empleado; no otorgan acceso al historial de otros usuarios ni a métricas financieras globales.
+
+| Operación | Administrador | Empleado |
+|---|---|---|
+| GET /api/v1/purchases | Todas | Solo propias |
+| GET /api/v1/purchases/{id} | Cualquiera | Solo propia; ajena devuelve 404 |
+| GET /api/v1/purchases/{id}/receipt | Cualquiera | Solo propia; ajena devuelve 404 |
+| GET /api/v1/sales | Todas | Solo propias |
+| GET /api/v1/sales/{id} | Cualquiera | Solo propia; ajena devuelve 404 |
+| GET /api/v1/sales/{id}/receipt | Cualquiera | Solo propia; ajena devuelve 404 |
+| GET /api/v1/sales/{id}/returns | Cualquiera, según estado | Solo propia; ajena devuelve 404 antes de validar estado |
+| POST /api/v1/purchases y /api/v1/sales | Crear | Crear con su identidad |
+| PUT de documento, POST cancel y POST confirm | Cualquiera, según estado/revisión | Solo propio, según estado/revisión |
+| POST /api/v1/sales/{id}/returns | Permitido según reglas | 403 |
+| GET /api/v1/reports/sales-summary y /top-products | Permitido | 403 |
+
+Sin JWT: 401. Una consulta por identificador ajeno recibe el mismo 404 que una consulta inexistente. Las escrituras conservan sus respuestas existentes, incluidos 403 para falta de permiso y 409 para conflictos. Una venta propia no confirmada conserva el 409 al consultar devoluciones. No se cambia el creador original.
+
+Los repositorios aplican `WHERE user_id = identidad` antes de `Include`, materialización o lectura de devoluciones. Administrador no recibe ese filtro. Los listados actuales devuelven colecciones sin paginación; cualquier futura paginación o total debe calcularse sobre esta consulta filtrada. No se filtran colecciones completas en memoria. Application comprueba además que los resultados devueltos por sus puertos pertenezcan al actor cuando corresponde.
+
+No cambia `CommercialResponse` ni `CommercialItemResponse`: `total`, `unitAmount` y `subtotal` siguen presentes para el propietario autorizado. No hay endpoints nuevos ni cambios en GUID, migraciones, FEFO, lotes, transacciones o movimientos.
+
+### Vue
+
+Se revisaron en modo lectura `real-commercial-api.js`, `real-commercial.js`, `backend-workflow.js`, `backend-commercial.js` y los permisos IAM. Empleado conserva creación y lectura de compras y ventas; el flujo GET propio → confirmación → consulta posterior sigue autorizado. No hay cambios obligatorios de JSON ni que quitar la entrada de costos de compras propias. Axios debe continuar enviando Bearer.
+
+Los historiales del Empleado representan ahora sus documentos; adaptar los textos para no presentarlos como historial global. No asumir que los importes sumados en esa pantalla son métricas administrativas. Tratar un 404 de detalle/comprobante ajeno como no disponible. La administración conserva todos los documentos. Verificar limpieza de caché de documentos al cambiar de sesión. No se modificó el frontend; la navegación real en navegador queda pendiente.
+
+### Verificaciones de esta corrección
+
+- 101 verificaciones aprobadas, cero fallidas, en un ejecutable temporal fuera del repositorio. JWT y middleware reales; usuarios, repositorios, creación/edición y sesiones de persistencia son dobles. Las confirmaciones utilizan los servicios y agregados reales sobre una sesión doble. Esto no acredita persistencia, rollback ni concurrencia MySQL.
+- HTTP: 401 sin token; listas de Administrador y de dos Empleados; detalles, comprobantes y devoluciones propias/ajenas; 404 ajeno; conservación de importes propios; creación y confirmación propias; rechazo de `userId` arbitrario; restricciones de escritura ajena y devolución administrativa; reportes financieros 401/403.
+- Application: rechazo de actor inválido y fallo cerrado ante un repositorio doble que entrega documentos ajenos.
+- EF/MySQL: `ToQueryString()` comprobó traducción del filtro de propietario a SQL para compras y ventas. Solo generación SQL, sin abrir conexiones ni ejecutar consultas. `HasPendingModelChanges()` no detectó cambios del modelo.
+- API publicada ejecutada localmente en puerto temporal, con conexión ficticia no utilizada: OpenAPI registra 58 operaciones y mantiene contratos Bearer. Solicitudes anónimas de rutas protegidas responden 401 sin acceder a MySQL.
+- Restore, build y publish Release correctos; build sin errores ni advertencias. `git diff --check` correcto.
+
+Las comprobaciones anteriores de MySQL descritas más abajo pertenecen a la implementación previa de Commercial. No se repitieron contra MySQL para esta corrección. No se utilizó ninguna base local, Enzonic o Render.
+
+### Guía manual reproducible (solo en una base aislada autorizada)
+
+1. Iniciar sesión mediante POST `/api/v1/auth/login` con Administrador y dos Empleados ficticios. Mantener sus tokens en privado.
+2. Crear una compra y una venta por Empleado con los contratos existentes, sin `userId`. Conservar sus identificadores y revisiones.
+3. Con cada token GET `/purchases` y `/sales`: cada Empleado ve solo sus documentos; Administrador ve todos. Añadir `?userId=GUID_AJENO` no cambia el alcance.
+4. Consultar detalle y comprobante de ambos tipos y GET de devoluciones: propietario obtiene respuesta según estado; otro Empleado recibe 404. Un GUID inexistente también devuelve 404.
+5. Editar/cancelar borradores propios y confirmar documentos propios utilizando las revisiones vigentes. Comprobar que el creador sigue siendo el original. Las escrituras ajenas siguen rechazadas.
+6. Confirmar con MySQL que los filtros preceden la materialización y que no hay cambios inesperados de stock/lotes/movimientos. Este paso está pendiente para la corrección actual y requiere autorización independiente de la base.
+7. POST de devoluciones y GET de ambos reportes financieros: Empleado 403; Administrador conserva acceso según reglas. Sin token, 401. No ejecutar operaciones de prueba en producción.
+8. Revisar los contratos de las respuestas y las 58 operaciones de `/openapi/v1.json` en Development. No publicar tokens ni credenciales en capturas.
 
 ## Ocho operaciones nuevas
 

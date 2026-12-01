@@ -9,7 +9,7 @@ public interface ISaleReturnRepository
     Task<IReadOnlyList<SaleReturnItem>> ReturnedItems(Guid saleId, CancellationToken ct);
     Task<IReadOnlyList<SaleLotEvidence>> SoldLots(Guid saleId, CancellationToken ct);
     void Add(SaleReturn value);
-    Task<SaleReturnHistorySnapshot?> ReadHistory(Guid saleId, CancellationToken ct);
+    Task<SaleReturnHistorySnapshot?> ReadHistory(Guid saleId, Guid? ownerId, CancellationToken ct);
 }
 public interface ISaleReturnService
 {
