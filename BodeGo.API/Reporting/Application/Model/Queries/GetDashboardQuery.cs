@@ -1,0 +1,1 @@
+namespace BodeGo.API.Reporting.Application.Model.Queries; public sealed record GetDashboardQuery(DateOnly? From=null,DateOnly? To=null);

@@ -4,6 +4,7 @@ using BodeGo.API.Reporting.Interfaces.REST.Resources;
 using BodeGo.API.Reporting.Interfaces.REST.Transform;
 using Microsoft.AspNetCore.Mvc;
 namespace BodeGo.API.Reporting.Interfaces.REST;
+[Microsoft.AspNetCore.Authorization.Authorize(Roles="Administrador")]
 [ApiController]
 [Tags("Reporting")]
 [Route("api/v1/reports")]
