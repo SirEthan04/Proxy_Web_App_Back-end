@@ -12,6 +12,7 @@ public static class MonitoringServiceCollectionExtensions
         services.AddScoped<IAlertEvaluationService, BodeGo.API.Monitoring.Application.Internal.CommandServices.AlertEvaluationService>();
         services.AddScoped<IAlertAttentionService, BodeGo.API.Monitoring.Application.Internal.CommandServices.AlertAttentionService>();
         services.AddScoped<IAlertRulesQueryService, AlertRulesQueryService>();
+        services.AddScoped<IAlertRulesCommandService, BodeGo.API.Monitoring.Application.Internal.CommandServices.AlertRulesCommandService>();
         services.AddScoped<IAlertRepository, AlertRepository>();
         services.AddScoped<IAlertQueryService, AlertQueryService>();
         return services;
