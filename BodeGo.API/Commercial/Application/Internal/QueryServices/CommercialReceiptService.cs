@@ -8,7 +8,10 @@ public partial class CommercialReceiptService(ICommercialReceiptRepository repos
     public async Task<InternalReceiptResult> Handle(GetPurchaseReceiptQuery query, CancellationToken ct)
     {
         if (query.Id == Guid.Empty) throw new ArgumentException("El identificador no puede estar vacio.");
-        return await repository.Purchase(query.Id, CommercialReadScope.Owner(currentUser.User), ct)
+        var owner = CommercialReadScope.Owner(currentUser.User);
+        var result = await repository.Purchase(query.Id, owner, ct)
             ?? throw new CommercialConfirmationException("No se encontro la compra.", ConfirmationFailure.NotFound);
+        CommercialReadScope.RequireVisible(owner, result.CreatedByUserId);
+        return result;
     }
 }
