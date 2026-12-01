@@ -3,12 +3,12 @@ using BodeGo.API.Commercial.Application.Services;
 using BodeGo.API.Commercial.Domain.Exceptions;
 using BodeGo.API.Commercial.Domain.Model.Queries;
 namespace BodeGo.API.Commercial.Application.Internal.QueryServices;
-public sealed class SaleReturnQueryService(ISaleReturnRepository repository) : ISaleReturnQueryService
+public sealed class SaleReturnQueryService(ISaleReturnRepository repository, BodeGo.API.IAM.Application.Services.ICurrentUser currentUser) : ISaleReturnQueryService
 {
     public async Task<SaleReturnHistoryResult> Handle(GetSaleReturnsQuery query, CancellationToken ct)
     {
         if (query.SaleId == Guid.Empty) throw new ArgumentException("El identificador no puede estar vacio.");
-        var data = await repository.ReadHistory(query.SaleId, ct)
+        var data = await repository.ReadHistory(query.SaleId, CommercialReadScope.Owner(currentUser.User), ct)
             ?? throw new CommercialConfirmationException("No se encontro la venta.", ConfirmationFailure.NotFound);
         if (data.Sale.Status != "Confirmed")
             throw new CommercialConfirmationException("El historial corresponde a ventas Confirmed.", ConfirmationFailure.Conflict);

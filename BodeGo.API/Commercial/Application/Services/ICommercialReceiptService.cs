@@ -3,7 +3,7 @@ using BodeGo.API.Commercial.Domain.Model.Queries;
 namespace BodeGo.API.Commercial.Application.Services;
 public interface ICommercialReceiptRepository
 {
-    Task<InternalReceiptResult?> Sale(Guid id, CancellationToken ct);
+    Task<InternalReceiptResult?> Sale(Guid id, Guid? ownerId, CancellationToken ct);
     Task<InternalReceiptResult?> Purchase(Guid id, Guid? ownerId, CancellationToken ct);
 }
 public interface ICommercialReceiptService
