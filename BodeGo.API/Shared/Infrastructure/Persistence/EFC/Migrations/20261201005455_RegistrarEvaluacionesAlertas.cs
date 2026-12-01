@@ -131,12 +131,12 @@ namespace BodeGo.API.Shared.Infrastructure.Persistence.EFC.Migrations
             migrationBuilder.AddCheckConstraint(
                 name: "ck_alerts_condition",
                 table: "alerts",
-                sql: "condition IS NULL OR (condition = 'LowStock' AND alert_type = 'LowStock' AND lot_id IS NULL) OR (condition = 'OutOfStock' AND alert_type = 'OutOfStock' AND lot_id IS NULL) OR (condition IN ('ExpiringLot','ExpiredLot') AND alert_type = 'Expiration' AND lot_id IS NOT NULL)");
+                sql: "`condition` IS NULL OR (`condition` = 'LowStock' AND alert_type = 'LowStock' AND lot_id IS NULL) OR (`condition` = 'OutOfStock' AND alert_type = 'OutOfStock' AND lot_id IS NULL) OR (`condition` IN ('ExpiringLot','ExpiredLot') AND alert_type = 'Expiration' AND lot_id IS NOT NULL)");
 
             migrationBuilder.AddCheckConstraint(
                 name: "ck_alerts_managed",
                 table: "alerts",
-                sql: "(condition IS NULL AND evidence_json IS NULL AND evaluation_id IS NULL AND active_key IS NULL AND resolved_at IS NULL AND resolution_reason IS NULL AND status <> 'Resolved') OR (condition IS NOT NULL AND evidence_json IS NOT NULL AND JSON_VALID(evidence_json) AND evaluation_id IS NOT NULL AND ((status <> 'Resolved' AND active_key IS NOT NULL AND resolved_at IS NULL AND resolution_reason IS NULL) OR (status = 'Resolved' AND active_key IS NULL AND resolved_at IS NOT NULL AND resolved_at >= created_at AND resolution_reason IS NOT NULL AND (attended_at IS NULL OR resolved_at >= attended_at))))");
+                sql: "(`condition` IS NULL AND evidence_json IS NULL AND evaluation_id IS NULL AND active_key IS NULL AND resolved_at IS NULL AND resolution_reason IS NULL AND status <> 'Resolved') OR (`condition` IS NOT NULL AND evidence_json IS NOT NULL AND JSON_VALID(evidence_json) AND evaluation_id IS NOT NULL AND ((status <> 'Resolved' AND active_key IS NOT NULL AND resolved_at IS NULL AND resolution_reason IS NULL) OR (status = 'Resolved' AND active_key IS NULL AND resolved_at IS NOT NULL AND resolved_at >= created_at AND resolution_reason IS NOT NULL AND (attended_at IS NULL OR resolved_at >= attended_at))))");
 
             migrationBuilder.AddCheckConstraint(
                 name: "ck_alerts_status",
