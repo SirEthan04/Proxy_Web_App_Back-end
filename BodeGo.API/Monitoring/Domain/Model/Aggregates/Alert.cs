@@ -23,7 +23,7 @@ public class Alert
     public static Alert Managed(AlertCandidate candidate, Guid evaluationId)
     {
         var alert = new Alert(candidate.ProductId, candidate.LotId, candidate.AlertType, candidate.Message);
-        alert.CreatedAt = candidate.DetectedAtUtc;
+        alert.CreatedAt = MonitoringInstant.UtcMicroseconds(candidate.DetectedAtUtc);
         alert.Condition = candidate.Condition; alert.ActiveKey = Key(candidate);
         alert.EvaluationId = Validation.Id(evaluationId, nameof(evaluationId));
         alert.EvidenceJson = System.Text.Json.JsonSerializer.Serialize(candidate.Evidence);
@@ -33,7 +33,8 @@ public class Alert
     {
         if (Condition is null || ActiveKey is null || Status == AlertStatus.Resolved)
             throw new InvalidOperationException("No se puede resolver una alerta de legado o ya resuelta.");
-        if (instant.Kind != DateTimeKind.Utc || instant < CreatedAt || instant < AttendedAt)
+        instant = MonitoringInstant.UtcMicroseconds(instant);
+        if (instant < CreatedAt || instant < AttendedAt)
             throw new ArgumentException("Fecha de resolucion invalida.");
         ResolutionReason = Validation.Text(reason, 255, nameof(reason));
         ResolvedAt = instant; ActiveKey = null; Status = AlertStatus.Resolved;
@@ -49,12 +50,12 @@ public class Alert
         AlertType = type;
         Status = AlertStatus.Pending;
         Message = Validation.Text(message, 255, nameof(message));
-        CreatedAt = DateTime.UtcNow;
+        CreatedAt = MonitoringInstant.UtcMicroseconds(DateTime.UtcNow);
     }
     public void Attend(Guid userId, DateTime? instant = null)
     {
         if (Status != AlertStatus.Pending) throw new InvalidOperationException("Alert already attended.");
-        var time = instant ?? DateTime.UtcNow;
+        var time = MonitoringInstant.UtcMicroseconds(instant ?? DateTime.UtcNow);
         if (time.Kind != DateTimeKind.Utc || time < CreatedAt) throw new ArgumentException("Fecha de atencion invalida.");
         AttendedByUserId = Validation.Id(userId, nameof(userId));
         AttendedAt = time;

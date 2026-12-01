@@ -17,7 +17,7 @@ public sealed class AlertEvaluation
         Id = Guid.NewGuid(); UserId = Validation.Id(userId, nameof(userId)); IdempotencyKey = Validation.Id(key, nameof(key));
         if (hash.Length != 64 || !hash.All(Uri.IsHexDigit)) throw new ArgumentException("Huella invalida.");
         if (instant.Kind != DateTimeKind.Utc || rulesVersion < 0) throw new ArgumentException("Auditoria invalida.");
-        RequestHash = hash; Reason = Validation.Text(reason, 255, nameof(reason)); EvaluatedAt = instant;
+        RequestHash = hash; Reason = Validation.Text(reason, 255, nameof(reason)); EvaluatedAt = BodeGo.API.Monitoring.Domain.Model.ValueObjects.MonitoringInstant.UtcMicroseconds(instant);
         RulesVersion = rulesVersion; EvidenceJson = evidenceJson; ResultJson = "{}";
     }
     public void Complete(string resultJson) => ResultJson = resultJson;

@@ -118,7 +118,7 @@ La columna condition se conserva. En el commit 5 se corrigieron exclusivamente l
 
 Las migraciones anteriores permanecen intactas. Down lanza NotSupportedException antes de producir operaciones destructivas: recuperación mediante migración correctiva hacia adelante. MySQL DDL puede hacer commits implícitos; el script debe revisarse y aplicarse con escritores detenidos en un despliegue autorizado. Una revisión del SQL no equivale a ejecución MySQL.
 
-No se aplicó esta migración a ninguna base. No ejecutar EnsureCreated ni migraciones automáticas al arrancar. No cambiar Enzonic o Render durante esta preparación. Las instancias que utilicen el nuevo código necesitarán que la migración se aplique previamente de forma coordinada.
+La migración se aplicó únicamente en la base local autorizada bodego_monitoring_verificacion_20261130_c84a6f2d; no se aplicó en Enzonic ni producción. No ejecutar EnsureCreated ni migraciones automáticas al arrancar. No cambiar Enzonic o Render durante esta preparación. Las instancias que utilicen el nuevo código necesitarán que la migración se aplique previamente de forma coordinada.
 
 ## Verificación ejecutada sin base de datos
 
@@ -127,9 +127,9 @@ No se aplicó esta migración a ninguna base. No ejecutar EnsureCreated ni migra
 - 36 comprobaciones HTTP/JWT con firma real y dobles de usuarios/persistencia: 401/403, cinco rutas, reportes administrativos, JSON de Empleado sin financial, validaciones, atención y repetición idempotente.
 - OpenAPI del proceso publicado localmente: 58 operaciones y cinco rutas nuevas documentadas con Bearer. Build y Publish Release correctos. EF confirma ausencia de diferencias entre modelo y snapshot.
 
-Los verificadores se ejecutaron fuera del repositorio: no se recreó tests. La concurrencia mediante semáforo y la restauración en memoria prueban el contrato del doble, no los bloqueos ni el rollback de MySQL. La autenticación de usuarios en las pruebas HTTP no consultó MySQL. No se declaran aprobadas todavía las consultas SQL del dashboard ni la aplicación de las restricciones en MySQL real.
+Los verificadores se ejecutaron fuera del repositorio: no se recreó tests. La concurrencia mediante semáforo y la restauración en memoria prueban el contrato del doble, no los bloqueos ni el rollback de MySQL. La autenticación de usuarios en las pruebas HTTP no consultó MySQL. Las comprobaciones iniciales anteriores no usaron MySQL; las verificaciones reales posteriores se detallan a continuación.
 
-Pendientes para una base local NUEVA autorizada: migración y datos históricos compatibles; consultas/aggregados del proveedor; dos evaluaciones concurrentes; atención concurrente; carreras con actualización de reglas; claves únicas reales; rollback después de SaveChanges; fechas e importes recuperados; roles vigentes con usuarios reales y compatibilidad con escrituras de Inventory/Commercial/Operations. También quedan pendientes Linux real y carga prolongada.
+La verificación posterior utilizó exclusivamente la base local autorizada. Permanecen pendientes ejecución específica en MySQL 8.4, Linux real, carga prolongada y carreras simultáneas contra escrituras de otros contextos. No se afirma haber ensayado una actualización con alertas anteriores presentes antes del DDL: el legado se verificó mediante filas con campos nuevos nulos en el esquema migrado.
 
 ## Comprobación manual posterior a la autorización
 
@@ -150,3 +150,16 @@ GROUP BY active_key HAVING COUNT(*)>1;
 ```
 
 No compartir contraseñas, User Secrets, claves JWT ni tokens. Vue debe adaptar sus permisos para sales-summary/top-products y las nuevas acciones, conservar la clave de cada intención durante reintentos y distinguir Attended de Resolved.
+## Corrección de precisión y resultados reales posteriores
+
+El primer intento de verificación se detuvo con 77 comprobaciones aprobadas y una fallida: la fecha de atención de la primera respuesta no coincidía exactamente con la repetición. Se reprodujo el defecto antes de cambiar código. El proveedor truncaba el séptimo decimal del instante enviado, mientras una conversión SQL explícita a DATETIME(6) redondeaba. No se modificó indebidamente el responsable.
+
+MonitoringInstant normaliza instantes UTC al microsegundo más cercano (empates hacia arriba) antes de asignarlos y construir respuestas. Se entregan exactamente seis decimales al proveedor, evitando un segundo truncamiento/redondeo. Se aplica a CreatedAt, AttendedAt, ResolvedAt y EvaluatedAt y al instante compartido de la evaluación. No convierte zonas, no cambia columnas DATETIME(6) ni DateOnly y no reescribe fechas históricas. Repetir una atención conserva la fecha y responsable persistidos, incluso para alertas anteriores a la corrección.
+
+Después de corregir: 15 comprobaciones reales de regresión temporal, 52 de continuación funcional y 66 de cierre, todas aprobadas. Son 133 comprobaciones HTTP/EF/MySQL posteriores a la corrección (incluyen verificaciones de preparación repetidas, no 133 escenarios únicos). Además pasaron 12 comparaciones de precisión mediante SELECT con el proveedor y SQL real, incluidos empates, cambio de segundo y de día; dos límites adicionales se probaron sin base.
+
+Se verificaron dashboard poblado, exclusión de Draft/Cancelled, propiedad financial ausente para Empleado, resolución tras reposición real, historial, cambios de reglas/versiones e idempotencia. Dos evaluaciones concurrentes con la misma clave produjeron el mismo ID y una sola evaluación persistida; claves distintas no duplicaron condiciones activas. Dos atenciones simultáneas devolvieron el mismo responsable y fecha, coincidentes con SQL. Evaluación y actualización esperaron el mismo bloqueo y utilizaron una configuración completa.
+
+Un fallo inyectado después de SaveChanges y antes del commit revirtió inserciones de evaluación, liberaciones de claves y cambios de estado/fecha de alertas. Esa prueba ejecutó Application/EF sobre MySQL real con una identidad de prueba; no fue otra prueba HTTP de JWT. Se comprobó el reintento con la clave original tras rollback. INSERT inválidos dentro de transacciones revertidas probaron índices únicos, singleton y CHECK de condición y evidencia JSON; no se borraron ni actualizaron registros históricos para forzar errores.
+
+El servidor local informa 26.10.0: no se presenta esta ejecución como una validación real sobre MySQL 8.4. Los datos ficticios y las bases quedaron conservados. Las suites previas sin MySQL se repitieron satisfactoriamente. La autorización y la corrección no incluyen publicación ni despliegue.

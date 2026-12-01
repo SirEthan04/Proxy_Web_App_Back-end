@@ -23,7 +23,7 @@ public sealed class AlertEvaluationService(IMonitoringStore store, ICurrentUser 
                 if(previous.RequestHash!=hash)throw new MonitoringConflictException("La clave ya se utilizo con otra solicitud.");
                 return new EvaluationRegistration(JsonSerializer.Deserialize<EvaluationResult>(previous.ResultJson)!,true);
             }
-            var instant=clock.GetUtcNow();
+            var instant=new DateTimeOffset(MonitoringInstant.UtcMicroseconds(clock.GetUtcNow().UtcDateTime));
             var inventory=await store.ReadInventory(ct);
             var candidates=new List<AlertCandidate>();
             var lots=inventory.Lots.ToLookup(l=>l.ProductId);
