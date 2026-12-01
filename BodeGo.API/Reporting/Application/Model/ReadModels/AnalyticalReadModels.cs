@@ -1,0 +1,13 @@
+namespace BodeGo.API.Reporting.Application.Model.ReadModels;
+public sealed record ReportPeriod(DateOnly From, DateOnly To, string TimeZone = "UTC");
+public sealed record PurchasesSummaryReadModel(ReportPeriod Period, string Currency, long PurchasesCount, decimal GrossAcquisitionAmount);
+public sealed record WasteProductReadModel(Guid ProductId, string ProductName, long WasteCount, long UnitsWasted);
+public sealed record WastesSummaryReadModel(ReportPeriod Period, long WasteCount, long UnitsWasted, IReadOnlyList<WasteProductReadModel> Products, bool ProductsTruncated);
+public sealed record AgingLotReadModel(Guid LotId, Guid ProductId, string ProductName, bool ProductActive, string LotCode, long AvailableUnits, DateTime ReceivedAtUtc, int? AgeDays, string DataQuality);
+public sealed record InventoryAgingReadModel(DateTime SnapshotAtUtc, DateOnly ReferenceDateUtc, IReadOnlyList<AgingLotReadModel> Lots, bool Truncated);
+public sealed record ExpiringLotReadModel(Guid LotId, Guid ProductId, string ProductName, bool ProductActive, string LotCode, long AvailableUnits, DateOnly ExpirationDate, int DaysToExpiration, string ExpirationStatus);
+public sealed record ExpiringLotsReadModel(DateTime SnapshotAtUtc, DateOnly BusinessDatePeru, int AdvanceDays, IReadOnlyList<ExpiringLotReadModel> Lots, bool Truncated);
+public sealed record SlowMovingProductReadModel(Guid ProductId, string ProductName, long CurrentStock, long GrossSoldUnits, long ReturnedUnitsForPeriodSales, string Classification);
+public sealed record SlowMovingProductsReadModel(ReportPeriod Period, int MaxSoldUnits, IReadOnlyList<SlowMovingProductReadModel> Products, bool Truncated);
+public sealed record InventoryDiscrepancyReadModel(Guid CountId, Guid CountItemId, DateTime CountedAtUtc, string CountStatus, Guid ProductId, string ProductName, Guid? LotId, long ExpectedQuantity, long CountedQuantity, long Difference, int? ExpectedProductVersion, Guid? ReconciliationId, DateTime? AppliedAtUtc, Guid? MovementId);
+public sealed record InventoryDiscrepanciesReadModel(ReportPeriod Period, IReadOnlyList<InventoryDiscrepancyReadModel> Items, bool Truncated);
