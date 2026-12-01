@@ -68,6 +68,7 @@ if (args.Contains("--initialize-iam-roles"))
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("ApiDocumentation:Enabled"))
 {
+    app.MapGet("/", () => Results.Redirect("/scalar", permanent: false)).ExcludeFromDescription();
     app.MapOpenApi();
     app.MapScalarApiReference(options => options.WithTitle("BodeGo API"));
 }
