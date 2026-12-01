@@ -7,7 +7,7 @@ public sealed partial class AnalyticalReportsRepository
 {
     public async Task<InventoryDiscrepanciesReadModel> Discrepancies(ReportPeriod period, ReportDateRange range, bool? reconciled, int limit, CancellationToken ct)
     {
-        var parameters = ReportSqlParameters.Create(range).Concat(new object[] {
+        var parameters = AnalyticalSqlParameters.Create(range).Concat(new object[] {
             new MySqlParameter("@reconciled",MySqlDbType.Int32) { Value=reconciled.HasValue ? (reconciled.Value ? 1 : 0) : DBNull.Value },
             new MySqlParameter("@limit",limit+1) }).ToArray();
         var rows=await db.Database.SqlQueryRaw<DiscrepancyRow>("""
@@ -20,7 +20,7 @@ public sealed partial class AnalyticalReportsRepository
             JOIN products p ON p.id=i.product_id
             LEFT JOIN inventory_reconciliations r ON r.count_id=c.id
             LEFT JOIN inventory_reconciliation_items ri ON ri.reconciliation_id=r.id AND ri.count_item_id=i.id
-            WHERE (@from IS NULL OR c.counted_at>=@from) AND (@to IS NULL OR c.counted_at<@to)
+            WHERE c.counted_at>=@from AND c.counted_at<@to
               AND (@reconciled IS NULL OR (@reconciled=1 AND r.id IS NOT NULL) OR (@reconciled=0 AND r.id IS NULL))
             ORDER BY c.counted_at DESC,c.id ASC,i.id ASC LIMIT @limit
             """,parameters).ToArrayAsync(ct);

@@ -7,7 +7,7 @@ public sealed partial class AnalyticalReportsRepository
 {
     public async Task<SlowMovingProductsReadModel> SlowMoving(ReportPeriod period, ReportDateRange range, int maxSoldUnits, int limit, CancellationToken ct)
     {
-        var parameters = ReportSqlParameters.Create(range).Concat(new object[] { new MySqlParameter("@max",maxSoldUnits),new MySqlParameter("@limit",limit+1) }).ToArray();
+        var parameters = AnalyticalSqlParameters.Create(range).Concat(new object[] { new MySqlParameter("@max",maxSoldUnits),new MySqlParameter("@limit",limit+1) }).ToArray();
         var rows = await db.Database.SqlQueryRaw<SlowRow>("""
             SELECT p.id AS ProductId,p.name AS ProductName,CAST(p.stock AS SIGNED) AS CurrentStock,
               COALESCE(sold.Units,0) AS GrossSoldUnits,COALESCE(returned.Units,0) AS ReturnedUnits
@@ -15,13 +15,13 @@ public sealed partial class AnalyticalReportsRepository
             LEFT JOIN (
               SELECT i.product_id,CAST(SUM(i.quantity) AS SIGNED) AS Units
               FROM sale_items i JOIN sales s ON s.id=i.sale_id
-              WHERE s.status=@status AND (@from IS NULL OR s.registered_at>=@from) AND (@to IS NULL OR s.registered_at<@to)
+              WHERE s.status=@status AND s.registered_at>=@from AND s.registered_at<@to
               GROUP BY i.product_id
             ) sold ON sold.product_id=p.id
             LEFT JOIN (
               SELECT i.product_id,CAST(SUM(i.quantity) AS SIGNED) AS Units
               FROM sale_return_items i JOIN sales s ON s.id=i.sale_id
-              WHERE s.status=@status AND (@from IS NULL OR s.registered_at>=@from) AND (@to IS NULL OR s.registered_at<@to)
+              WHERE s.status=@status AND s.registered_at>=@from AND s.registered_at<@to
               GROUP BY i.product_id
             ) returned ON returned.product_id=p.id
             WHERE p.active=1 AND p.stock>0 AND COALESCE(sold.Units,0)<=@max

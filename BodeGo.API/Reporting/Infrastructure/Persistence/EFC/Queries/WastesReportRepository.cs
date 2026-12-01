@@ -7,14 +7,14 @@ public sealed partial class AnalyticalReportsRepository
 {
     public async Task<WastesSummaryReadModel> Wastes(ReportPeriod period, ReportDateRange range, int limit, CancellationToken ct)
     {
-        var parameters = ReportSqlParameters.Create(range).Append(new MySqlParameter("@limit", limit + 1)).ToArray();
+        var parameters = AnalyticalSqlParameters.Create(range).Append(new MySqlParameter("@limit", limit + 1)).ToArray();
         var rows = await db.Database.SqlQueryRaw<WasteRow>("""
             SELECT w.product_id AS ProductId, p.name AS ProductName,
               COUNT(*) AS WasteCount, CAST(SUM(w.quantity) AS SIGNED) AS UnitsWasted,
               CAST(SUM(COUNT(*)) OVER() AS SIGNED) AS TotalCount,
               CAST(SUM(SUM(w.quantity)) OVER() AS SIGNED) AS TotalUnits
             FROM wastes w JOIN products p ON p.id=w.product_id
-            WHERE (@from IS NULL OR w.registered_at>=@from) AND (@to IS NULL OR w.registered_at<@to)
+            WHERE w.registered_at>=@from AND w.registered_at<@to
             GROUP BY w.product_id,p.name ORDER BY UnitsWasted DESC,w.product_id ASC LIMIT @limit
             """, parameters).ToArrayAsync(ct);
         return new(period, rows.FirstOrDefault()?.TotalCount ?? 0, rows.FirstOrDefault()?.TotalUnits ?? 0,

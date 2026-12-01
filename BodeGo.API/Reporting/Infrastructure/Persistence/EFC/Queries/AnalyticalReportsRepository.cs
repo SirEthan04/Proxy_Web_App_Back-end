@@ -10,8 +10,8 @@ public sealed partial class AnalyticalReportsRepository(BodeGoDbContext db) : IA
         var row = (await db.Database.SqlQueryRaw<PurchaseRow>("""
             SELECT COUNT(*) AS PurchasesCount, COALESCE(SUM(total),0) AS Amount
             FROM purchases WHERE status=@status
-              AND (@from IS NULL OR registered_at>=@from) AND (@to IS NULL OR registered_at<@to)
-            """, ReportSqlParameters.Create(range)).ToArrayAsync(ct)).Single();
+              AND registered_at>=@from AND registered_at<@to
+            """, AnalyticalSqlParameters.Create(range)).ToArrayAsync(ct)).Single();
         return (row.PurchasesCount, row.Amount);
     }
     public sealed class PurchaseRow
