@@ -33,7 +33,10 @@ builder.Services.AddOpenApi(options =>
             foreach (var path in document.Paths.Values)
                 if (path.Operations is not null)
                     foreach (var operation in path.Operations.Values)
+                    {
                         operation.Description = null;
+                        operation.Summary = null;
+                    }
         return Task.CompletedTask;
     });
 });
