@@ -6,6 +6,17 @@ public static class ApiPresentation
 {
     public static void Configure(OpenApiOptions options)
     {
+        // Paso final sobre el documento: eliminar tambien descripciones aportadas
+        // por atributos, XML u otros transformadores de operaciones.
+        options.AddDocumentTransformer((document, context, ct) =>
+        {
+            if (document.Paths is not null)
+                foreach (var path in document.Paths.Values)
+                    if (path.Operations is not null)
+                        foreach (var operation in path.Operations.Values)
+                            operation.Description = null;
+            return Task.CompletedTask;
+        });
         options.AddOperationTransformer((operation, context, ct) =>
         {
             var path = context.Description.RelativePath?.Split('?')[0] ?? "";
@@ -49,15 +60,7 @@ public static class ApiPresentation
                 })
             };
             operation.Summary = title;
-            operation.Description = last switch
-            {
-                "inventory-aging" => "Consulta las existencias actuales agrupadas por lote y antigüedad.",
-                "slow-moving-products" => "Identifica productos con pocas ventas registradas; muestra las devoluciones por separado.",
-                "expiring-lots" => "Consulta lotes vencidos, que vencen hoy o próximos a vencer.",
-                "stock-card" => "Consulta movimientos y saldos reconstruidos con advertencias de integridad histórica.",
-                "receipt" => "Consulta un comprobante interno; no constituye un comprobante tributario SUNAT.",
-                _ => title + "."
-            };
+            operation.Description = null;
             if (operation.Parameters is not null)
                 foreach (var parameter in operation.Parameters)
                 {
