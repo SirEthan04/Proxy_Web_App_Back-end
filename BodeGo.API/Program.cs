@@ -24,6 +24,7 @@ builder.Services.AddOpenApi(options =>
         return Task.CompletedTask;
     });
     IamOpenApi.Configure(options);
+    BodeGo.API.Shared.Infrastructure.Documentation.ApiPresentation.Configure(options);
 });
 builder.Services.AddControllers();
 builder.Services.AddIam();
