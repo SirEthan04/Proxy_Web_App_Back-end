@@ -25,6 +25,17 @@ builder.Services.AddOpenApi(options =>
     });
     IamOpenApi.Configure(options);
     BodeGo.API.Shared.Infrastructure.Documentation.ApiPresentation.Configure(options);
+    // Ultimo transformador del documento: Scalar recibe operaciones sin description,
+    // incluso cuando atributos o XML aportaron textos durante etapas anteriores.
+    options.AddDocumentTransformer((document, context, ct) =>
+    {
+        if (document.Paths is not null)
+            foreach (var path in document.Paths.Values)
+                if (path.Operations is not null)
+                    foreach (var operation in path.Operations.Values)
+                        operation.Description = null;
+        return Task.CompletedTask;
+    });
 });
 builder.Services.AddControllers();
 builder.Services.AddIam();

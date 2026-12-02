@@ -6,17 +6,6 @@ public static class ApiPresentation
 {
     public static void Configure(OpenApiOptions options)
     {
-        // Paso final sobre el documento: eliminar tambien descripciones aportadas
-        // por atributos, XML u otros transformadores de operaciones.
-        options.AddDocumentTransformer((document, context, ct) =>
-        {
-            if (document.Paths is not null)
-                foreach (var path in document.Paths.Values)
-                    if (path.Operations is not null)
-                        foreach (var operation in path.Operations.Values)
-                            operation.Description = null;
-            return Task.CompletedTask;
-        });
         options.AddOperationTransformer((operation, context, ct) =>
         {
             var path = context.Description.RelativePath?.Split('?')[0] ?? "";
