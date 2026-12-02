@@ -7,11 +7,25 @@ using Microsoft.AspNetCore.Authorization;
 using BodeGo.API.IAM.Application.Services;
 using BodeGo.API.IAM.Infrastructure.Authentication;
 namespace BodeGo.API.Operations.Interfaces.REST;
+[Authorize(Policy = IamAuthenticationExtensions.Operations)]
 [ApiController]
 [Tags("Operations")]
 [Route("api/v1/wastes")]
 public class WastesController(IWasteCommandService commands, IWasteQueryService queries, ICurrentUser currentUser) : ControllerBase
 {
+    [HttpGet("{id}")]
+    [Microsoft.AspNetCore.Http.EndpointDescription("Consulta una merma real sin alterar existencias. Requiere Administrador o Empleado.")]
+    [ProducesResponseType<WasteResource>(200)]
+    [ProducesResponseType<ProblemDetails>(400), ProducesResponseType<ProblemDetails>(404)]
+    public async Task<IActionResult> GetById(Guid id, CancellationToken ct)
+    {
+        try
+        {
+            var waste = await queries.Handle(new BodeGo.API.Operations.Domain.Model.Queries.GetWasteByIdQuery(id), ct);
+            return waste is null ? Problem(statusCode: 404, title: "No se encontro la merma solicitada.") : Ok(WasteResourceAssembler.From(waste));
+        }
+        catch (OperationsException e) { return Problem(statusCode: 400, title: e.Message); }
+    }
     [HttpGet]
     [ProducesResponseType<IEnumerable<WasteResource>>(200)]
     public async Task<IActionResult> GetAll(CancellationToken ct) =>

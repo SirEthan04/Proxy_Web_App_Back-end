@@ -1,9 +1,11 @@
+using Microsoft.AspNetCore.Authorization;
 using BodeGo.API.Monitoring.Application.Services;
 using BodeGo.API.Monitoring.Domain.Model.Queries;
 using BodeGo.API.Monitoring.Interfaces.REST.Resources;
 using BodeGo.API.Monitoring.Interfaces.REST.Transform;
 using Microsoft.AspNetCore.Mvc;
 namespace BodeGo.API.Monitoring.Interfaces.REST;
+[Authorize(Roles = "Administrador,Empleado")]
 [ApiController]
 [Tags("Monitoring")]
 [Route("api/v1/alerts")]

@@ -19,6 +19,7 @@ public class PurchaseItemConfiguration : IEntityTypeConfiguration<PurchaseItem>
         {
             table.HasCheckConstraint("ck_purchase_items_amounts", "quantity > 0 AND unit_cost >= 0 AND subtotal = quantity * unit_cost");
         });
+        builder.Property(x => x.ReceivedLotCode).HasMaxLength(80);
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Id).ValueGeneratedNever();
         builder.Property(x => x.Quantity).HasConversion(x => x.Value,

@@ -19,6 +19,7 @@ después de revisar estos cambios; esta preparación no publica ni crea servicio
 |---|---|
 | `ASPNETCORE_ENVIRONMENT` | `Production` (ya definido en la imagen) |
 | `DOTNET_ENVIRONMENT` | `Production` (ya definido en la imagen) |
+| `ApiDocumentation__Enabled` | `false` por defecto; `true` solo para habilitar documentacion de evaluacion |
 | `PORT` | Lo proporciona Render; normalmente `10000` |
 | `ConnectionStrings__DefaultConnection` | Conexión MySQL remota completa, como secreto del servicio |
 | `Jwt__SigningKeyBase64` | Secreto nuevo: al menos 32 bytes aleatorios codificados en Base64 |
@@ -60,8 +61,7 @@ Verificar HTTPS/IP real y Location después del despliegue; no se han inventado 
 de Render para ocultar esta limitación.
 
 Los JWT y permisos siguen activos: 401 sin identidad válida y 403 sin permiso.
-Scalar y `/openapi/v1.json` permanecen únicamente en Development; en Production
-responden 404. No se agrega una ruta de salud ni una operación REST adicional.
+Scalar y `/openapi/v1.json` funcionan en Development. En Production permanecen deshabilitados salvo `ApiDocumentation__Enabled=true`. Cuando estan habilitados, GET `/` redirige con 302 a `/scalar` y se excluye de OpenAPI: se conservan 64 operaciones de negocio. Esta opcion no modifica JWT ni roles. Consulte [la guia de evaluacion](scalar-evaluacion.md).
 
 ## MySQL en la nube
 
@@ -167,7 +167,7 @@ curl.exe -i http://localhost:8080/scalar
 curl.exe -i -X OPTIONS http://localhost:8080/api/v1/products -H "Origin: https://NOMBRE-FRONTEND.onrender.com" -H "Access-Control-Request-Method: GET" -H "Access-Control-Request-Headers: authorization"
 ```
 
-Esperar 401, 404 y preflight 204 con el origen permitido, respectivamente. Un origen
+Con documentacion desactivada, esperar 401, 404 y preflight 204 con el origen permitido, respectivamente. Un origen
 ajeno no debe recibir Access-Control-Allow-Origin. Con esquema listo en la nube,
 GET `/api/v1/categories` permite verificar lectura y sirve como Health Check Path
 de Render. Hasta entonces usar la comprobación de puerto predeterminada; no elegir
@@ -188,23 +188,24 @@ dotnet build
 dotnet publish BodeGo.API -c Release
 ```
 
-Para comprobación manual usar los comandos HTTP de la sección anterior. Revisar las
-32 operaciones en `/openapi/v1.json` únicamente en Development; en Production la
-documentación sigue deshabilitada. Una publicación para Linux no sustituye construir
-y ejecutar una imagen Docker. Los resultados siguientes son históricos, anteriores
-al retiro de los ejecutables de pruebas.
+Para comprobar manualmente, consultar [Scalar para evaluacion](scalar-evaluacion.md).
+El documento conserva 64 operaciones en Development y en Production habilitado
+explicitamente. No iniciar Development en Render para mostrar documentacion.
+No recuperar proyectos de pruebas eliminados. Los verificadores temporales locales
+no forman parte del repositorio ni del Dockerfile.
 
-## Resultado de esta preparación
+## Resultado de la preparacion de Scalar
 
-- Restore y build correctos, sin errores ni advertencias.
-- Siete suites anteriores: 381 comprobaciones aprobadas, sin MySQL.
-- DeploymentChecks: 61 comprobaciones aprobadas, incluido arranque HTTP Production.
-- Se verificaron las 32 operaciones OpenAPI en Development.
-- Publicación Release para linux-x64 correcta y sintaxis del script validada con Bash.
-- Docker no está instalado en el equipo: quedan pendientes construir y ejecutar la
-  imagen real, verificar los proxies efectivos de Render y conectar la nueva base
-  en la nube. No se desplegó ni se ejecutaron migraciones o inicializadores.
-- No se modificaron MySQL, frontend, contratos, GUID ni migraciones existentes.
+- Restore, build y publish Release correctos, sin errores ni advertencias.
+- 50 comprobaciones de procesos reales HTTP/OpenAPI aprobadas: Development,
+  Production sin variable, false y true; redireccion, rutas de documentacion,
+  64 operaciones, esquema Bearer y 401 sin token.
+- 147 comprobaciones HTTP/JWT/Application con dobles aprobadas, incluidos 403
+  de Empleado en reportes administrativos y dashboard sin financial.
+- No se consulto ninguna base; se uso configuracion ficticia para arrancar la API.
+- Docker y Render no se ejecutaron en esta verificacion. Quedan pendientes navegador
+  real, recursos de Scalar, proxy efectivo, HTTPS publico y despliegue coordinado.
+- No se modificaron JWT, CORS, controladores, GUID, migraciones ni datos.
 
 ## Referencias oficiales
 

@@ -25,6 +25,36 @@ public class Product
         Stock = new StockLevel(0);
         Active = true;
     }
+    public void UpdateCatalog(Guid categoryId, ProductName name)
+    {
+        var validCategory = InventoryValidation.Id(categoryId);
+        ArgumentNullException.ThrowIfNull(name);
+        var version = checked(Version + 1);
+        CategoryId = validCategory;
+        Name = name;
+        Version = version;
+    }
+    public void ChangeSalePrice(Money value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        var version = checked(Version + 1);
+        SalePrice = value;
+        Version = version;
+    }
+    public void ChangeMinimumStock(StockLevel value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        var version = checked(Version + 1);
+        MinimumStock = value;
+        Version = version;
+    }
+    public void ChangeStatus(bool value)
+    {
+
+        var version = checked(Version + 1);
+        Active = value;
+        Version = version;
+    }
     public ProductLot ReceiveLot(string code, DateOnly? expirationDate, int quantity)
     {
         if (_lots.Any(l => l.LotCode.Equals(code?.Trim(), StringComparison.OrdinalIgnoreCase)))

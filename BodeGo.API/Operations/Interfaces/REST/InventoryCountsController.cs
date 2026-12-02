@@ -8,11 +8,20 @@ using Microsoft.AspNetCore.Authorization;
 using BodeGo.API.IAM.Application.Services;
 using BodeGo.API.IAM.Infrastructure.Authentication;
 namespace BodeGo.API.Operations.Interfaces.REST;
+[Authorize(Policy = IamAuthenticationExtensions.Operations)]
 [ApiController]
 [Tags("Operations")]
 [Route("api/v1/inventory-counts")]
 public class InventoryCountsController(IInventoryCountCommandService commands, IInventoryCountQueryService queries, ICurrentUser currentUser) : ControllerBase
 {
+    [HttpGet]
+    [Microsoft.AspNetCore.Http.EndpointDescription("Lista conteos sin ajustar stock. Filtros from/to inclusivos como instantes con zona, convertidos a UTC; estado exacto Draft/Confirmed/Cancelled. Orden fecha descendente e Id. TotalDifference es una suma firmada que puede compensar faltantes y sobrantes; DifferentItemCount indica los detalles discrepantes.")]
+    [ProducesResponseType<InventoryCountPage>(200), ProducesResponseType<ProblemDetails>(400)]
+    public async Task<IActionResult> GetAll([FromQuery] GetInventoryCountsQuery query, CancellationToken ct)
+    {
+        try { return Ok(await queries.Handle(query, ct)); }
+        catch (OperationsException e) { return Problem(statusCode: 400, title: e.Message); }
+    }
     [HttpPost]
     [Authorize(Policy = IamAuthenticationExtensions.Operations)]
     [ProducesResponseType<ProblemDetails>(401)]

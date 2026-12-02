@@ -5,5 +5,6 @@ public interface IOperationsSession
 {
     Task<T> ExecuteAsync<T>(Func<Task<T>> operation, CancellationToken ct);
     Task<Product?> LoadProductAsync(Guid id, CancellationToken ct);
+    Task<Product?> LockProductAsync(Guid id, CancellationToken ct);
     Task<bool> IsActiveUserAsync(Guid id, CancellationToken ct);
 }

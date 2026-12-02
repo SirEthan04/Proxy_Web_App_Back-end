@@ -38,12 +38,19 @@ public class PurchaseConfirmationService(ICommercialConfirmationSession session,
                 {
                     if (product.Lots.All(l => l.Id != existingLot))
                         throw new CommercialConfirmationException("El lote no existe o no pertenece al producto.");
+                    var originalLot = product.Lots.Single(l => l.Id == existingLot);
+                    if ((item.ReceivedLotCode is not null && !string.Equals(item.ReceivedLotCode, originalLot.LotCode, StringComparison.OrdinalIgnoreCase))
+                        || (item.ReceivedExpirationDate.HasValue && item.ReceivedExpirationDate != originalLot.ExpirationDate))
+                        throw new CommercialConfirmationException("Los metadatos no coinciden con el lote existente.", ConfirmationFailure.Conflict);
                     product.ReceiveStock(existingLot, item.Quantity.Value);
                     lotId = existingLot;
                 }
                 else
                 {
-                    var lot = product.ReceiveLot($"PUR-{purchase.Id:N}-{item.Id:N}", null, item.Quantity.Value);
+                    var code = item.ReceivedLotCode ?? $"PUR-{purchase.Id:N}-{item.Id:N}";
+                    if (product.Lots.Any(l => string.Equals(l.LotCode, code, StringComparison.OrdinalIgnoreCase)))
+                        throw new CommercialConfirmationException("El codigo de lote ya existe; utilice lotId para reponerlo.", ConfirmationFailure.Conflict);
+                    var lot = product.ReceiveLot(code, item.ReceivedExpirationDate, item.Quantity.Value);
                     lotId = lot.Id;
                     purchase.AssignReceivedLot(item.Id, lotId);
                 }

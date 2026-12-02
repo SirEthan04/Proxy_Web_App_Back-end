@@ -1,0 +1,1 @@
+namespace BodeGo.API.Operations.Domain.Exceptions; public class OperationNotFoundException(string message) : OperationsException(message);

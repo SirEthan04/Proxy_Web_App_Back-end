@@ -33,11 +33,18 @@ public class InventoryCountCommandService(IOperationsRepository repository, IOpe
         {
             if (!await session.IsActiveUserAsync(command.UserId, ct))
                 throw new OperationsException("El usuario no existe o está inactivo.");
+            var products = new Dictionary<Guid, BodeGo.API.Inventory.Domain.Model.Aggregates.Product>();
+            foreach (var id in command.Items.Select(i => i.ProductId).Distinct().OrderBy(id => id))
+            {
+                var product = await session.LockProductAsync(id, ct) ?? throw new OperationsException("El producto no existe.");
+                if (product.Stock.Value != product.Lots.Sum(l => (long)l.QuantityAvailable))
+                    throw new OperationsException("El stock no coincide con los lotes.", true);
+                products.Add(id, product);
+            }
             var count = new InventoryCount(command.UserId, command.Notes);
             foreach (var item in command.Items)
             {
-                var product = await session.LoadProductAsync(item.ProductId, ct)
-                    ?? throw new OperationsException("El producto no existe.");
+                var product = products[item.ProductId];
                 var expected = product.Stock.Value;
                 if (item.LotId.HasValue)
                 {
@@ -45,7 +52,7 @@ public class InventoryCountCommandService(IOperationsRepository repository, IOpe
                         ?? throw new OperationsException("El lote no existe o no corresponde al producto.");
                     expected = lot.QuantityAvailable;
                 }
-                count.AddItem(item.ProductId, item.LotId, expected, item.CountedQuantity);
+                count.AddItem(item.ProductId, item.LotId, expected, item.CountedQuantity, product.Version);
             }
             // Se registra una fotografía confirmada; no se ajusta Product ni se crean movimientos.
             count.Confirm();

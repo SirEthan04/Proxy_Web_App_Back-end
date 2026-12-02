@@ -1,3 +1,5 @@
+> Documento de la entrega original de consultas. Para el alcance y permisos vigentes, incluida la generacion de alertas y el dashboard, consultar [monitoring-dashboard.md](monitoring-dashboard.md). Las referencias a ausencia de escrituras/migraciones describen aquella entrega historica.
+
 # Monitoring y Reporting
 
 ## Alcance y dependencias

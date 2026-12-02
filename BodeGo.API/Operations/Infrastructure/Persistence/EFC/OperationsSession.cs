@@ -10,6 +10,15 @@ public class OperationsSession(BodeGoDbContext context) : IOperationsSession
 {
     public Task<Product?> LoadProductAsync(Guid id, CancellationToken ct) =>
         context.Products.Include(x => x.Lots).SingleOrDefaultAsync(x => x.Id == id, ct);
+    public async Task<Product?> LockProductAsync(Guid id, CancellationToken ct)
+    {
+        if (context.Database.CurrentTransaction is null) throw new InvalidOperationException("Se requiere transaccion.");
+        var product = (await context.Products.FromSqlInterpolated($"SELECT * FROM products WHERE id = {id.ToString()} FOR UPDATE")
+            .AsTracking().ToListAsync(ct)).SingleOrDefault();
+        if (product is not null)
+            await context.ProductLots.FromSqlInterpolated($"SELECT * FROM product_lots WHERE product_id = {id.ToString()} FOR UPDATE").AsTracking().LoadAsync(ct);
+        return product;
+    }
     public Task<bool> IsActiveUserAsync(Guid id, CancellationToken ct) =>
         context.Users.AsNoTracking().AnyAsync(x => x.Id == id && x.Active, ct);
     public async Task<T> ExecuteAsync<T>(Func<Task<T>> operation, CancellationToken ct)

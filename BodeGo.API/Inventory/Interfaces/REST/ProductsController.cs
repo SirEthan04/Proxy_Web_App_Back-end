@@ -11,6 +11,7 @@ namespace BodeGo.API.Inventory.Interfaces.REST;
 [Route("api/v1/products")]
 public class ProductsController(IProductCommandService commands, IProductQueryService queries) : ControllerBase
 {
+    [Microsoft.AspNetCore.Authorization.Authorize(Policy = BodeGo.API.IAM.Infrastructure.Authentication.IamAuthenticationExtensions.Administrator)]
     [HttpPost]
     [ProducesResponseType<ProductResource>(201)]
     [ProducesResponseType<ProblemDetails>(400)]

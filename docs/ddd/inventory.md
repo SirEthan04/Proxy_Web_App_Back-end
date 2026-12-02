@@ -271,3 +271,164 @@ Estos resultados no acreditan integración HTTP/MySQL.
 - **PENDIENTE:** lotes reales y stock positivo en los tres límites, mediante datos/movimientos válidos.
 - **PENDIENTE:** comprobar que POST producto no altera movimientos ni crea lotes.
 - **PENDIENTE:** regresión HTTP/MySQL de IAM por el integrante responsable; su código no se modifica.
+
+## Mantenimiento final de Inventory: ocho operaciones nuevas
+
+Estas operaciones se suman a las ocho originales de Inventory: 16 en el módulo y
+40 en toda esta rama. No se agregaron migraciones, paquetes ni cambios en otros
+contextos. Los POST existentes de categorías y productos requieren ahora Administrador.
+Las lecturas antiguas conservan sus permisos previos.
+
+| Método | Ruta | JSON o parámetros | Acceso |
+|---|---|---|---|
+| PUT | /api/v1/categories/{id} | name, description opcional | Administrador |
+| PATCH | /api/v1/categories/{id}/status | active obligatorio | Administrador |
+| DELETE | /api/v1/categories/{id} | Sin body | Administrador |
+| PUT | /api/v1/products/{id} | categoryId, name, expectedVersion | Administrador |
+| PATCH | /api/v1/products/{id}/sale-price | salePrice, expectedVersion | Administrador |
+| PATCH | /api/v1/products/{id}/minimum-stock | minimumStock, expectedVersion | Administrador |
+| PATCH | /api/v1/products/{id}/status | active, expectedVersion | Administrador |
+| GET | /api/v1/products/{id}/stock-card | from, to, page, pageSize opcionales | Administrador o Empleado |
+
+### Reglas y concurrencia
+
+Conservar GUID. El PUT de producto no acepta precio, mínimo, estado, stock ni lotes;
+los campos no reconocidos se rechazan. Los PATCH tampoco admiten stock. Obtener la
+versión actual con GET antes de enviar cualquier cambio de producto; cada cambio
+incrementa Version y EF verifica su valor original al persistir. Una versión obsoleta
+o una escritura concurrente produce 409, no un reintento automático.
+
+Categorías mantienen nombres únicos mediante consulta y restricción MySQL. DELETE
+solo elimina categorías sin productos; devuelve 204, 404 si no existe y 409 si está
+en uso o una FK aparece concurrentemente. Nunca elimina productos ni historia.
+Los PUT y PATCH exitosos devuelven 200 con el recurso actualizado. Errores: 400 por
+GUID vacío/malformado o valores inválidos; 404 por recurso inexistente; 409 por
+conflicto; 401 sin JWT válido y 403 sin rol permitido.
+
+Una categoría inactiva impide crear o reasignar productos a ella. No desactiva en
+cascada los productos existentes ni cambia su inventario. Un producto inactivo
+conserva stock y lotes; las confirmaciones comerciales y mermas existentes ya
+rechazan productos inactivos. No se modificaron esos casos de uso. Los mínimos se
+persisten para las consultas de stock bajo; no se crean alertas automáticamente.
+
+### Ejemplos de solicitudes
+
+Los valores son ilustrativos, no datos insertados ni credenciales. Sustituir los
+GUID por los reales y expectedVersion por el obtenido mediante GET.
+
+```json
+{"name":"Bebidas","description":"Bebidas sin alcohol"}
+```
+
+```json
+{"active":false}
+```
+
+```json
+{"categoryId":"11111111-1111-1111-1111-111111111111","name":"Agua 625 ml","expectedVersion":0}
+```
+
+```json
+{"salePrice":2.50,"expectedVersion":1}
+```
+
+```json
+{"minimumStock":6,"expectedVersion":2}
+```
+
+```json
+{"active":true,"expectedVersion":3}
+```
+
+Ejemplo ilustrativo de respuesta de producto, con la versión incrementada:
+
+```json
+{"id":"22222222-2222-2222-2222-222222222222","categoryId":"11111111-1111-1111-1111-111111111111","name":"Agua 625 ml","salePrice":2.50,"stock":0,"minimumStock":6,"active":true,"version":4}
+```
+
+Los precios aceptan 0..9999999999.99 y como máximo dos decimales; los mínimos son
+enteros no negativos. El cambio de precio no modifica detalles de ventas históricas.
+
+### Kardex reconstruido: alcance de los saldos
+
+Ejemplo:
+
+```text
+GET /api/v1/products/{id}/stock-card?from=2026-11-01&to=2026-11-30&page=1&pageSize=25
+Authorization: Bearer <token de la cuenta de demostración>
+```
+
+from/to son fechas yyyy-MM-dd de días UTC inclusivos, desde el año 1000. from no
+puede ser posterior a to. page empieza en 1; pageSize está entre 1 y 100, por defecto
+25. Una página fuera del resultado devuelve items vacío conservando totalItems.
+No hay cambios de zona horaria automáticos a Perú.
+
+La lectura usa una transacción Repeatable Read InnoDB para stock y movimientos de
+una misma fotografía. El repositorio conserva el orden SQL CreatedAt e Id. Ese
+orden es estable, pero NO garantiza el orden transaccional real, particularmente
+en movimientos simultáneos. Entre solicitudes de páginas pueden entrar nuevas
+operaciones: la paginación no conserva un snapshot entre peticiones diferentes.
+
+Campos:
+- currentStock: existencia REAL observada en esa fotografía.
+- recordedNetMovement: suma de deltas de todo el historial registrado, no solo la página.
+- inferredUnrecordedOpeningBalance: stock actual menos neto registrado. Es una
+  diferencia algebraica; NO acredita un stock inicial real ni un ajuste autorizado.
+- historicalCompletenessVerified: siempre false; este esquema no permite certificar
+  que nunca faltaron movimientos.
+- estimatedPeriodOpeningBalance: estimación anterior al filtro, o null si hay
+  discrepancias o falta de datos.
+- items: fecha, tipo, entradas/salidas, lote, origen y saldos ESTIMADOS por movimiento.
+- warnings: advertencias explícitas sobre integridad y orden.
+
+Se reconstruye hacia atrás anclando al stock actual, sin suponer un origen cero.
+Incluso si la diferencia resulta cero, eso no demuestra integridad y los saldos
+siguen etiquetados como estimados. Si la diferencia no es cero, no hay movimientos
+o algún acumulado es negativo, se omiten las estimaciones (null). Nunca se inventan
+movimientos de apertura, ajustes ni saldos históricos exactos.
+
+Los acumulados se calculan sobre el historial completo ANTES de filtrar y paginar;
+la página 2 no reinicia el saldo en cero. La primera versión carga el historial del
+producto en memoria para reconstruirlo: es funcional para la entrega universitaria,
+pero debe optimizarse con agregaciones/ventanas SQL antes de manejar historiales
+muy grandes. pageSize limita la respuesta, no el volumen interno leído.
+
+Ejemplo ilustrativo SIN movimientos y stock cero:
+
+```json
+{"productId":"22222222-2222-2222-2222-222222222222","currentStock":0,"recordedNetMovement":0,"inferredUnrecordedOpeningBalance":0,"historicalCompletenessVerified":false,"warnings":["Los saldos reconstruidos son estimaciones ancladas al stock actual; no se ha probado la integridad historica.","Orden estable por fecha e identificador; no garantiza la secuencia transaccional real.","No hay datos suficientes o coherentes para mostrar saldos historicos; se omiten las estimaciones por movimiento."],"page":1,"pageSize":25,"totalItems":0,"estimatedPeriodOpeningBalance":null,"items":[]}
+```
+
+### Verificación manual y evidencia real
+
+1. Iniciar API local y abrir Scalar en Development. OpenAPI muestra los ocho contratos
+   nuevos y Bearer. No activar documentación en Production como parte de este trabajo.
+2. Sin token: POST de catálogo y nuevas escrituras deben responder 401.
+3. Con Empleado: mantenimiento 403, kardex autorizado. Con Administrador: probar
+   exclusivamente en una base aislada autorizada.
+4. Corregir categoría, intentar nombre duplicado, alternar active y eliminar una
+   categoría libre. Una categoría con producto debe devolver 409.
+5. Obtener versión del producto, cambiar catálogo/precio/mínimo/estado. Confirmar
+   que GUID, stock, lotes y movimientos permanecen iguales.
+6. Reenviar versión antigua: 409. Intentar body con stock, precio negativo, más de
+   dos decimales, mínimo negativo, GUID inválido/vacío: 400.
+7. Comparar kardex completo con filtros y páginas: no reiniciar acumulados. Probar
+   from > to, page=0, pageSize=101. Verificar advertencias y estimaciones null ante
+   falta de historia; no modificar stock para simular una discrepancia.
+8. Para probar carreras MySQL, usar contextos independientes y una base aislada:
+   dos cambios con la misma versión deben producir un éxito y un conflicto; intentar
+   borrar una categoría mientras se le asocia un producto debe respetar la FK.
+
+Se ejecutaron 26 verificaciones temporales de dominio/Application y 28 verificaciones
+HTTP/JWT/OpenAPI con persistencia doble, fuera del repositorio y sin recrear tests.
+Incluyen las 40 operaciones, permisos 401/403, respuestas 400/404/409/204/200, saldos
+entre páginas, discrepancias, fechas y conservación de stock. No son pruebas MySQL.
+
+MySQL2610 funciona y se enumeraron mediante SOLO LECTURA seis bases antiguas de
+pruebas. No se modificaron. Su nombre no acredita que estén libres ni que su esquema
+coincida: falta revisar el historial EF, columnas/FKs y coordinar su uso exclusivo.
+Alternativa preferida: autorizar una base NUEVA local bodego_inventory_test_<sufijo>,
+verificar host localhost/127.0.0.1:3306 y ese nombre antes de aplicar exclusivamente
+la migración existente; nunca bodego_db ni Enzonic. Esta preparación y cualquier
+escritura quedan pendientes de autorización/verificación del destino. No se generó
+ni aplicó ninguna migración durante este avance.

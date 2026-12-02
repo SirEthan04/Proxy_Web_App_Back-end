@@ -8,9 +8,10 @@ public class InventoryCountItem
     public Guid? LotId { get; private set; }
     public int ExpectedQuantity { get; private set; }
     public int CountedQuantity { get; private set; }
+    public int? ExpectedProductVersion { get; private set; }
     public int Difference { get; private set; }
     private InventoryCountItem() { }
-    internal InventoryCountItem(Guid countId, Guid productId, Guid? lotId, int expected, int counted)
+    internal InventoryCountItem(Guid countId, Guid productId, Guid? lotId, int expected, int counted, int? expectedProductVersion = null)
     {
         Id = Guid.NewGuid();
         CountId = Validation.Id(countId, nameof(countId));
@@ -18,6 +19,8 @@ public class InventoryCountItem
         LotId = Validation.OptionalId(lotId, nameof(lotId));
         ExpectedQuantity = Validation.NonNegative(expected, nameof(expected));
         CountedQuantity = Validation.NonNegative(counted, nameof(counted));
+        if (expectedProductVersion < 0) throw new ArgumentOutOfRangeException(nameof(expectedProductVersion));
+        ExpectedProductVersion = expectedProductVersion;
         Difference = counted - expected;
     }
 }
