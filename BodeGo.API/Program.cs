@@ -6,6 +6,7 @@ using BodeGo.API.Commercial.Infrastructure;
 using BodeGo.API.IAM.Infrastructure.Persistence.EFC;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
+using BodeGo.API.Shared.Infrastructure.Documentation;
 using BodeGo.API.Monitoring.Infrastructure;
 using BodeGo.API.Reporting.Infrastructure;
 using BodeGo.API.IAM.Infrastructure.Authentication;
@@ -84,6 +85,7 @@ if (args.Contains("--initialize-iam-roles"))
 if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("ApiDocumentation:Enabled"))
 {
     app.MapGet("/", () => Results.Redirect("/scalar", permanent: false)).ExcludeFromDescription();
+    app.UseFinalOpenApiJson();
     app.MapOpenApi();
     app.MapScalarApiReference(options => options.WithTitle("BodeGo API"));
 }
