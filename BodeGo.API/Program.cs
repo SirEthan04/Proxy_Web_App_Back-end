@@ -6,6 +6,7 @@ using BodeGo.API.Commercial.Infrastructure;
 using BodeGo.API.IAM.Infrastructure.Persistence.EFC;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
+using BodeGo.API.Shared.Infrastructure.Documentation;
 using BodeGo.API.Monitoring.Infrastructure;
 using BodeGo.API.Reporting.Infrastructure;
 using BodeGo.API.IAM.Infrastructure.Authentication;
@@ -24,6 +25,21 @@ builder.Services.AddOpenApi(options =>
         return Task.CompletedTask;
     });
     IamOpenApi.Configure(options);
+    BodeGo.API.Shared.Infrastructure.Documentation.ApiPresentation.Configure(options);
+    // Ultimo transformador del documento: Scalar recibe operaciones sin description,
+    // incluso cuando atributos o XML aportaron textos durante etapas anteriores.
+    options.AddDocumentTransformer((document, context, ct) =>
+    {
+        if (document.Paths is not null)
+            foreach (var path in document.Paths.Values)
+                if (path.Operations is not null)
+                    foreach (var operation in path.Operations.Values)
+                    {
+                        operation.Description = null;
+                        operation.Summary = null;
+                    }
+        return Task.CompletedTask;
+    });
 });
 builder.Services.AddControllers();
 builder.Services.AddIam();
@@ -69,6 +85,7 @@ if (args.Contains("--initialize-iam-roles"))
 if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("ApiDocumentation:Enabled"))
 {
     app.MapGet("/", () => Results.Redirect("/scalar", permanent: false)).ExcludeFromDescription();
+    app.UseFinalOpenApiJson();
     app.MapOpenApi();
     app.MapScalarApiReference(options => options.WithTitle("BodeGo API"));
 }
